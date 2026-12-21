@@ -51,6 +51,9 @@ def assemble_circuit(
     """Assemble wire networks, explicit net labels, power symbols, and self-audit flags."""
     scale: PageScale = front["scale"]
     wires = front["wires"]
+    provider = front.get("geom_provider")
+    if provider is not None and hasattr(provider,"instances"):
+        provider.instances = None
     components = discovered["components"]
     terminals = discovered["terminals"]
     comp_refs = {c["ref"] for c in components}
@@ -112,6 +115,8 @@ def assemble_circuit(
                     best_score = score
                     best_txt = txt
                     best_idx = sb.get("idx")
+        if st.get("rail_label"):
+            best_txt=st["rail_label"]
         if best_txt:
             group_labels[st["group"]].add(best_txt)
             label_scopes[best_txt] = "power"
@@ -416,6 +421,7 @@ def assemble_circuit(
         for name, eps in sorted(net_endpoints.items())
     ]
 
+    front["_group_names"] = resolved_group_name
     clean_components = [
         {
             "ref": c["ref"],

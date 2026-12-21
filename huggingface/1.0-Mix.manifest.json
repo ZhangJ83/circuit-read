@@ -3,10 +3,6 @@
     "bytes": 4638,
     "sha256": "0b9de5dfbb1287cf9ae3188b3114966020c6873a2e1bf91371d1824dd6bb67a2"
   },
-  "backbone/UPSTREAM.md": {
-    "bytes": 33333,
-    "sha256": "fa140e6b92812e1d967c47efd97e2187c54332bd6eb861ebd7ed91aa198e2b88"
-  },
   "backbone/added_tokens.json": {
     "bytes": 25435,
     "sha256": "d6c4f5455c5a5f4fe27fc12fcb48e1823829ace3cf43c64fd9f08199e0c91a73"
@@ -42,6 +38,10 @@
   "backbone/tokenizer_config.json": {
     "bytes": 186948,
     "sha256": "60a639c9e6933f4b4f14fa53a57bc15eb3d14ea6909637577582c27975d37c23"
+  },
+  "backbone/UPSTREAM.md": {
+    "bytes": 33333,
+    "sha256": "fa140e6b92812e1d967c47efd97e2187c54332bd6eb861ebd7ed91aa198e2b88"
   },
   "component_reader.py": {
     "bytes": 3394,

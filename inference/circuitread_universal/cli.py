@@ -5,8 +5,8 @@ The HTML is a fully self-contained OFFLINE review page (image embedded as data U
 zoom / pan, click a component to highlight its pins & nets, click a net to highlight
 every same-net terminal, and filter the component list by review-flag code.
 
-    circuitread board.png --checkpoint 1.0-Mix --out ./out
-    circuitread ./pages/ --checkpoint 1.0-Mix --out ./out
+    circuitread board.png --checkpoint CircuitRead-1.4-Mix --out ./out
+    circuitread ./pages/ --checkpoint CircuitRead-1.4-Mix --out ./out
     circuitread ./pages/ --no-html --out ./out      # md + json only
 
 Generality contract enforced by eval_universal.py --lint (zero RGB/KiCad/dev-ID hacks).
@@ -209,7 +209,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="CircuitRead Universal production CLI")
     ap.add_argument("input", type=Path, help="Image file or directory of images")
     ap.add_argument("--out", type=Path, default=Path("./circuitread_out"), help="Output directory")
-    ap.add_argument("--checkpoint", type=str, default="1.0-Mix")
+    ap.add_argument("--checkpoint", type=str, default="CircuitRead-1.4-Mix")
     ap.add_argument("--ocr-checkpoint", type=str, default=None)
     ap.add_argument("--geom-checkpoint", help="Local geometry U-Net checkpoint")
     ap.add_argument("--geom-routes", help="all or comma-separated mono,fused,color")
@@ -219,6 +219,7 @@ def main() -> int:
     ap.add_argument("--no-region-check", action="store_true")
     ap.add_argument("--no-gray-fallback", action="store_true",
                     help="Disable the lazy hue-invariant neural-gray rescue on collapsed color pages")
+    ap.add_argument("--svg", action="store_true", help="Write editable Semantic Circuit-SVG")
     ap.add_argument("--no-html", action="store_true", help="Skip HTML review pages (md + json only)")
     ap.add_argument("--batch", type=int, default=4)
     args = ap.parse_args()
@@ -247,6 +248,9 @@ def main() -> int:
         out = pipe.process(im, source_name=p.name)
         stem = p.stem
         doc = out["doc"]
+        if args.svg:
+            (args.out / f"{stem}.svg").write_text(out["svg"], encoding="utf-8")
+        (args.out / f"{stem}.net").write_text(out["netlist"], encoding="utf-8")
         (args.out / f"{stem}.md").write_text(out["markdown"], encoding="utf-8")
         (args.out / f"{stem}.json").write_text(json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8")
         if not args.no_html:
@@ -254,7 +258,7 @@ def main() -> int:
         rec = {"source": p.name, "seconds": out["seconds"], "components": len(doc["components"]),
                "terminals": len(doc["terminals"]), "nets": len(doc["nets"]),
                "review_flags": len(doc.get("review_flags", [])),
-               "outputs": [f"{stem}.md", f"{stem}.json"] + ([] if args.no_html else [f"{stem}.html"])}
+               "outputs": [f"{stem}.md", f"{stem}.json", f"{stem}.net"] + ([f"{stem}.svg"] if args.svg else []) + ([] if args.no_html else [f"{stem}.html"])}
         summary.append(rec)
         print(f"[{p.name}] {out['seconds']:5.1f}s | comp={rec['components']} pins={rec['terminals']} "
               f"nets={rec['nets']} flags={rec['review_flags']}", flush=True)

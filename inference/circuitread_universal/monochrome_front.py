@@ -1327,6 +1327,62 @@ def neural_pin_proposals(
     return kept
 
 
+def _quantized_roles(tone, sample, soft, wire, symbol, text, scale):
+    """Recover sharp boundaries when separate inks survive grayscale conversion.
+
+    Repeated levels are page-local observations. Require both statistical
+    separation and long physical runs before trusting the inferred roles.
+    """
+    bins = tone[sample]
+    if len(bins) < 100:
+        return None
+    n = np.bincount(bins, minlength=256)
+    common = n > .002 * len(bins)
+    if n[common].sum() < .65 * len(bins) or common.sum() < 2:
+        return None
+    def mean(field):
+        return np.bincount(bins, field[sample], minlength=len(n)) / np.maximum(1,n)
+    pw, ps, pt = mean(wire), mean(symbol), mean(text)
+    # Dense regions offer repeated centerline samples despite blurred edges.
+    score = np.maximum(0, pw - .6*ps - .2*pt)
+    wi = int(np.argmax(np.sqrt(n)*score**2*common))
+    if pw[wi] < .36 or pw[wi] < ps[wi] + .16:
+        return None
+    candidates = common & (pw < .78*pw[wi]) & (pt < .52) & (ps > .05)
+    if not candidates.any():
+        return None
+    si = int(np.argmax(n * candidates * (ps+.08) / (pt+.15)))
+    if n[si] < .015*len(bins) or n[wi] < .006*len(bins):
+        return None
+    wire_core = (tone == wi)
+    symbol_core = (tone == si)
+    line = np.ones((1, max(4,round(scale.char_h))), np.uint8)
+    core = wire_core.astype(np.uint8)
+    straight = cv2.morphologyEx(core, cv2.MORPH_OPEN, line) | cv2.morphologyEx(core, cv2.MORPH_OPEN, line.T)
+    if straight[sample].sum() < .2*n[wi]:
+        return None
+    # Associate antialias levels only when spatial adjacency agrees.
+    k = np.ones((3,3),np.uint8)
+    near_w = cv2.dilate(core,k).astype(bool)
+    near_s = cv2.dilate(symbol_core.astype(np.uint8),k).astype(bool)
+    aw, ass = mean(near_w), mean(near_s)
+    w_extra = (aw > .45) & (aw > 2*ass) & (pw > ps)
+    s_extra = (ass > .45) & (ass > 2*aw) & (pt < .55)
+    # Thin lines may be sampled between pixel centers along their entire
+    # length. Accept repeated supporting levels with directional evidence.
+    weak = common & (pw > .58*pw[wi]) & (pw > ps+.15) & (pt < .5)
+    thin = weak[tone].astype(np.uint8)
+    span = np.ones((1,max(3,round(.55*scale.char_h))),np.uint8)
+    long = cv2.morphologyEx(thin,cv2.MORPH_OPEN,span) | cv2.morphologyEx(thin,cv2.MORPH_OPEN,span.T)
+    supported = (mean(long) > .12) & weak
+    wm = wire_core | (near_w & soft & w_extra[tone] & ~symbol_core)
+    # Extra levels can also contain lettering. Bridge along existing
+    # conductors only when a sustained straight run supports the added ink.
+    wm |= supported[tone] & long.astype(bool) & ~near_s
+    sm = symbol_core | (near_s & soft & s_extra[tone] & ~wire_core)
+    return wm, sm & ~wm
+
+
 def geometry_candidate(image, front, provider, geom5=None):
     """Trace one independent learned W/S split on physical ink."""
     from layer_topology import layer_wire_paths
@@ -1335,7 +1391,7 @@ def geometry_candidate(image, front, provider, geom5=None):
 
     projection = hue_invariant_gray(image)
     if geom5 is None:
-        geom5 = provider(projection)
+        geom5 = provider(image if getattr(provider, "accepts_color", False) else projection)
     if geom5 is None:
         return None
     cuts = provider.thresholds
@@ -1403,6 +1459,12 @@ def geometry_candidate(image, front, provider, geom5=None):
             sa = cv2.dilate(sc.astype(np.uint8), k).astype(bool)
             wm = (wc | (wa & ~sc & (tone > wi) & soft)) & wire_ok
             sm = (sc | (sa & ~wc & (tone > si) & soft)) & symbol_ok
+    instance_maps = getattr(provider, "instances", None)
+    crisp = None
+    if instance_maps is not None:
+        crisp = _quantized_roles(tone, sample, soft, wire, symbol, instance_maps[2], scale)
+        if crisp is not None:
+            wm, sm = crisp
     del runs, through, wire_ok, symbol_ok, seeds
     if not wm.any() or not sm.any():
         return None
@@ -1421,7 +1483,7 @@ def geometry_candidate(image, front, provider, geom5=None):
                               detections=front.get("_image_boxes"))
     return dict(front, chroma=dict(front["chroma"], wire_mask=wm, symbol_mask=sm),
                 bodies=bodies, wires=wires, framed_labels=framed, text_boxes=texts, layer_mode=True,
-                geom_route="fused" if front["chroma_multicolor"] else "mono", pin_peaks=peaks)
+                geom_route="fused" if front["chroma_multicolor"] else "mono", pin_peaks=peaks, crisp_roles=crisp is not None)
 
 
 def analyze_monochrome(image: Image.Image, neural_maps: dict[str, np.ndarray] | None = None,
@@ -1437,6 +1499,8 @@ def analyze_monochrome(image: Image.Image, neural_maps: dict[str, np.ndarray] | 
     from chroma_layers import hue_invariant_gray, segment_layers
     from text_detector import detect_text_boxes, raw_boxes
 
+    if geom_provider is not None and hasattr(geom_provider, "instances"):
+        geom_provider.instances = None
     gray, inverted = to_monochrome(image)
     scale = estimate_scale(gray, inverted=inverted)
     soft_ink, strong_ink = build_ink_masks(gray, scale)
@@ -1469,7 +1533,7 @@ def analyze_monochrome(image: Image.Image, neural_maps: dict[str, np.ndarray] | 
         evidence = {}
         maps = None
         if geom_provider is not None and "color" in geom_provider.routes:
-            maps = geom_provider(hue_invariant_gray(image))
+            maps = geom_provider(image if getattr(geom_provider, "accepts_color", False) else hue_invariant_gray(image))
             if maps is not None:
                 evidence = dict(junction_map=maps[3], crossing_map=maps[4],
                                 calibration=geom_provider.thresholds)

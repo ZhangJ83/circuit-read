@@ -39,6 +39,7 @@ OCR_PROMPT = "Read this field as a JSON string."
 REF_PATTERN = re.compile(r"[A-Za-z]{1,8}[0-9]{1,7}[A-Za-z]?")
 
 KNOWN_CHECKPOINTS: dict[str, Path] = {
+    "CircuitRead-1.4-Mix": WEIGHTS / "CircuitRead-1.4-Mix",
     "1.0-Base": LOCAL_FREE / "CircuitRead-1.0/Base",
     "1.0-S1": LOCAL_FREE / "CircuitRead-1.0/S1",
     "1.0-S2": LOCAL_FREE / "CircuitRead-1.0/S2",
@@ -149,6 +150,9 @@ class UniversalGeomProvider:
         self.model = None
         self.thresholds = {}
         self.failure = None
+        self.instances = None
+        self.v14 = False
+        self.accepts_color = True
 
     def __call__(self, image):
         if self.path is None or self.failure:
@@ -159,8 +163,24 @@ class UniversalGeomProvider:
                 if not self.path.is_file():
                     raise ValueError("missing production checkpoint")
                 state = torch.load(self.path, map_location="cpu", weights_only=True)
-                if tuple(state["channels"]) != CHANNELS:
+                from instance_unet import Frontend, CHANNELS as ten
+                self.v14 = list(state["channels"]) == ten
+                if self.v14:
+                    self.thresholds = dict(zip(CHANNELS, state.get("cuts", [.48,.48,.36,.45,.45])))
+                    self.model = Frontend()
+                    self.model.load_state_dict(state["model"])
+                    self.model.eval().to(self.device, memory_format=torch.channels_last)
+                elif tuple(state["channels"]) != CHANNELS:
                     raise ValueError("incompatible geometry channels")
+            if self.v14:
+                from instance_unet import infer_instances
+                self.instances = None
+                p = infer_instances(image, self.model, self.device)
+                if not np.isfinite(p).all():
+                    raise ValueError("nonfinite instance maps")
+                self.instances = p
+                return p[[0,1,5,3,4]]
+            if self.model is None:
                 cuts = {k: float(state["thresholds"][k]) for k in CHANNELS}
                 if not all(0 < v < 1 for v in cuts.values()):
                     raise ValueError("invalid calibration")
@@ -170,13 +190,16 @@ class UniversalGeomProvider:
                     raise ValueError("nonfinite geometry weights")
                 self.thresholds = cuts
                 self.model = model.eval().to(self.device, memory_format=torch.channels_last)
-            rgb = image.convert("RGB")
+            from chroma_layers import hue_invariant_gray
+            rgb = hue_invariant_gray(image).convert("RGB")
             maps = infer_geom_maps(rgb, self.model, tile=512, stride=384, device=self.device)
             if (maps.shape != (5, rgb.height, rgb.width) or maps.dtype != np.float32
                     or not (0 <= maps.min() and maps.max() <= 1)):
                 raise ValueError("invalid geometry maps")
             return maps
         except Exception as exc:
+            if self.v14:
+                raise
             self.failure = str(exc) or type(exc).__name__
             self.model = None
             print("Geometry fallback:", self.failure, file=sys.stderr)
@@ -187,7 +210,6 @@ class UniversalModelAdapter:
     """Thin, checkpoint-agnostic wrapper around FullCircuitRead."""
 
     def __init__(self, checkpoint: str | Path, device: str = "auto", *, geom_checkpoint=None, geom_routes=None):
-        self._decode_graphs = {}
         self.label, self.directory = resolve_checkpoint(checkpoint)
         if device == "auto":
             device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -196,10 +218,11 @@ class UniversalModelAdapter:
         if path is None:
             path = os.getenv("CIRCUITREAD_GEOM_CKPT", os.getenv("CIRCUITREAD_GEOM"))
         if path is None:
-            filename = "v13_geom_unet_best.pt"
+            filename = "v14_instance_unet_best.pt"
             roots = [WEIGHTS, self.directory.parent, Path(__file__).parent / "checkpoints",
                      ARCHIVE / "circuitread_universal_runs/v13_frontend/checkpoints"]
-            path = next((r / filename for r in roots if (r / filename).is_file()), None)
+            path = next((r / name for name in (filename, "v13_geom_unet_best.pt")
+                         for r in roots if (r / name).is_file()), None)
         routes = geom_routes or os.getenv("CIRCUITREAD_ROUTES", "all")
         if isinstance(routes, str):
             routes = {r.strip() for r in routes.split(",")}
@@ -245,54 +268,24 @@ class UniversalModelAdapter:
                 sys.modules.pop(n, None)
             sys.modules.update(saved)
 
-    def _decode_batch(self, encoded, prompts, cap):
-        """Reuse CUDA execution graphs across batches, never OCR results or context."""
-        from fast_decode import SingleToken, fast_batch, pause_if_hot, prefill
+    def encode_crops(self, images):
+        from model import sized
+        from sparse1280 import select_patches, encode_small_pages
         model = self.model
-        if len(encoded) != 4 or cap > 96 or cap < 2:
-            return fast_batch(model, encoded, prompts, cap, context_size=model.context)
-        pause_if_hot()
-        tokens, cache, pos, mask, lengths = prefill(model, encoded, prompts)
-        n = mask.shape[1]
-        if n + cap > model.context:
-            raise ValueError("OCR prefix exceeds available context")
-        capacity = min(model.context, ((n + cap + 127) // 128) * 128)
-        decoder = self._decode_graphs.get(capacity)
-        if decoder is None:
-            if len(self._decode_graphs) >= 4:
-                self._decode_graphs.pop(next(iter(self._decode_graphs)))
-            decoder = SingleToken(model, cache, tokens, pos, mask, capacity - n)
-            decoder.capture()
-            self._decode_graphs[capacity] = decoder
-        else:
-            decoder.mask.zero_()
-            decoder.mask[:, 0, 0, :n].copy_(mask)
-            decoder.pointer.fill_(n)
-            decoder.pos.copy_(pos[:, :, -1:]).add_(1)
-            decoder.token.copy_(tokens)
-            for (keys, values), layer in zip(decoder.kvs, cache.layers, strict=True):
-                keys[:, :, :n].copy_(layer.keys)
-                values[:, :, :n].copy_(layer.values)
-                keys[:, :, n:].zero_()
-                values[:, :, n:].zero_()
-        seq = [[] for _ in lengths]
-        done = [False] * len(seq)
-        for step in range(cap):
-            if step:
-                if step % 64 == 0:
-                    pause_if_hot()
-                tokens = decoder.next()
-            for i, token in enumerate(tokens[:, 0].tolist()):
-                if not done[i]:
-                    if token == 2:
-                        done[i] = True
-                    else:
-                        seq[i].append(token)
-            if all(done):
-                break
-        return [dict(raw=model.tok.decode(ids, skip_special_tokens=True).strip(),
-                     stopped="end" if finished else "limit")
-                for ids, finished in zip(seq, done, strict=True)]
+        if self.device != "cuda" or model.vision_mode != "sparse":
+            return [model.view(im, budget=1280)[0] for im in images]
+        out = []
+        for i in range(0,len(images),4):
+            views = [sized(im,1280) for im in images[i:i+4]]
+            pages = [(*model._pixels(im), select_patches(im,"sparse")) for im in views]
+            for page in encode_small_pages(model.base.model, pages):
+                out.append(model._topology(page,None,None,False)[0])
+        return out
+
+    def _decode_batch(self, encoded, prompts, cap):
+        """Scope the static KV buffers and CUDA graph to a single prefill."""
+        from fast_decode import fast_batch
+        return fast_batch(self.model, encoded, prompts, cap, context_size=self.model.context)
 
     @torch.inference_mode()
     @_with_own_modules
@@ -319,7 +312,7 @@ class UniversalModelAdapter:
         with ctx_mgr:
             for start in range(0, len(crops), batch_size):
                 chunk = crops[start : start + batch_size]
-                encoded = [self.model.view(im.convert("RGB"), budget=1280)[0] for im in chunk]
+                encoded = self.encode_crops(chunk)
                 prompts = [OCR_PROMPT] * len(chunk)
                 if use_cuda:
                     raws = self._decode_batch(encoded, prompts, max_tokens)
@@ -349,7 +342,7 @@ class UniversalModelAdapter:
         with ctx_mgr:
             for start in range(0, len(items), batch_size):
                 chunk = items[start : start + batch_size]
-                encoded = [self.model.view(im.convert("RGB"), budget=1280)[0] for im, _, _ in chunk]
+                encoded = self.encode_crops([im for im, _, _ in chunk])
                 prompts = [
                     compact({"v": 1, "task": "component_value", "size": [list(im.size)], "grid": int(grid), "query": qbox})
                     for im, qbox, grid in chunk
@@ -456,7 +449,6 @@ class LazyNeuralGrayMaps:
         try:
             for a in self.primaries:
                 if a.device == "cuda":
-                    a._decode_graphs.clear()
                     parked.append(a)
                     a.model.to("cpu")
                     a.device = "cpu"

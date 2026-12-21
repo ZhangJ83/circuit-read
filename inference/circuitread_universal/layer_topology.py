@@ -962,7 +962,9 @@ def discover_from_layers(
         r_touch += 1
     kt = 2 * r_touch + 1
 
+    from instance_solver import split_fused
     entities = _entities(chroma["symbol_mask"], front, scale, merge_r_override=merge_r_override)
+    entities = split_fused(entities, front, scale.char_h)
     extras: dict[str, Any] = {"framed_labels": [], "nc_markers": 0}
     if not entities:
         return [], [], [], extras

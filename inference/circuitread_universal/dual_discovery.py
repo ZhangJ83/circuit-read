@@ -137,6 +137,8 @@ BODY_PIN_LETTERS = {"+", "-", "IN", "OUT", "GND", "VCC", "NC", "EP", "PAD", "SH"
 def body_pin_ok(txt: str | None) -> bool:
     if not txt:
         return False
+    if re.fullmatch(r"[a-z]{1,3}[0-9]{1,4}",txt):
+        return True
     if txt in BODY_PIN_LETTERS:
         return True
     if re.fullmatch(r"[0-9]{1,3}", txt):
@@ -1031,6 +1033,8 @@ def _geometry_better(base, alt, fused):
         return total, attached / max(1, total), len(set(front["wires"]["groups"]))
 
     nt, ratio, groups = structure(*alt)
+    if new_front.get("crisp_roles") and nt >= 2 and ratio >= .4 and 1.5 <= nt/nd <= 256:
+        return True
     _, old_ratio, old_groups = structure(*base)
     return 1.5 <= nt / nd <= 25 and (
         _fragment_flood(old_b, old_d) or _multicolor_collapsed(old_b, old_d, old_front)
@@ -1051,12 +1055,20 @@ def discover_and_read(image, front, adapter, batch_size=16, ocr_adapter=None,
         del evidence
         return _read_once(image, front, *args, gray_fallback, _allow_multiscale)
     from monochrome_front import geometry_candidate
+    from banks import match_banks
+    if fused:
+        regular = match_banks(front)
+        if regular is not None:
+            return _read_once(image, regular, *args, None, False)
     # Compare on the original raster. Retain all legacy retries on rejection.
     base = _read_once(image, front, *args, None, False, audit, geometry_only=True)
     if not fused or audit.get("fused"):
         candidate = geometry_candidate(image, front, provider, evidence)
         del evidence
         if candidate is not None:
+            regular = match_banks(candidate)
+            if regular is not None:
+                return _read_once(image, regular, *args, None, False)
             alt = _read_once(image, candidate, *args, None, False, geometry_only=True)
             if alt and _geometry_better((*base[:2], front), (*alt[:2], candidate), fused):
                 candidate.pop("pin_peaks", None)
@@ -1103,7 +1115,7 @@ def _read_once(
     if prepared is not None:
         body_records, discrete_parts, supply_tips, extra_framed = prepared
     elif front.get("terminal_rows"):
-        body_records, discrete_parts, supply_tips = front["terminal_rows"], [], []
+        body_records, discrete_parts, supply_tips = front["terminal_rows"], [], front.get("rail_tips", [])
     elif front.get("layer_mode") and front.get("chroma"):
         from layer_topology import discover_from_layers
         body_records, discrete_parts, supply_tips, layer_extras = discover_from_layers(front)
@@ -1167,7 +1179,7 @@ def _read_once(
     # windows on unresolved, electrically isolated mega-bodies.
     n_dev = len(body_records) + len(discrete_parts)
     max_stems = max((len(b["stems"]) for b in body_records), default=0)
-    fused_web = (n_dev <= 6 and max_stems >= 30 and len(front["text_boxes"]) >= 40
+    fused_web = (not front.get("regular_banks") and n_dev <= 6 and max_stems >= 30 and len(front["text_boxes"]) >= 40
                  and len(discrete_parts) <= 1)
     # Collect all OCR crops in one unified batch (text boxes + framed labels + body pin numbers)
     ocr_crops: list[Image.Image] = []
@@ -1282,6 +1294,9 @@ def _read_once(
                     stem["pin_valid"] = True
         # Repair supported outliers on uniform edges before assigning duplicate suffixes.
         _infer_sequential_pins(body["stems"], body["box"], scale)
+        if front.get("regular_banks"):
+            from banks import sequence
+            sequence(body["stems"],strong_ink)
 
     # 2-pin components: use printed pin numbers only when BOTH stems read cleanly.
     for di, dp in enumerate(discrete_parts):
@@ -1390,6 +1405,22 @@ def _read_once(
         if d_wire <= wire_attach_tol and d_wire < d_body:
             reserved_label_idx.add(idx)
 
+    if front.get("regular_banks"):
+        # Match rail labels to outward tips before the component assignment.
+        for st in supply_tips:
+            dx,dy=st["dir"]
+            candidates=[]
+            for ti,t in enumerate(text_entries):
+                x,y=box_center(t["box"])
+                x-=st["x"];y-=st["y"]
+                along=x*dx+y*dy
+                across=abs(x*dy-y*dx)
+                if 0<along<6*scale.char_h and across<1.7*scale.char_h and net_name_ok(t.get("text")):
+                    candidates.append((across+.2*along,ti))
+            if candidates:
+                ti=min(candidates)[1]
+                reserved_label_idx.add(ti)
+                st["rail_label"]=text_entries[ti]["text"]
     # Partition text boxes into candidate References, Supplies, and Values/Labels
     ref_boxes: list[dict[str, Any]] = []
     other_boxes: list[dict[str, Any]] = []
@@ -1469,6 +1500,9 @@ def _read_once(
             "dnp": dp["dnp"],
         })
 
+    from instance_solver import predictions, assign_owners, repair
+    instances = predictions(front)
+    assign_owners(all_parts, instances, scale.char_h)
     # Global Hungarian assignment: Ref text boxes -> Component geometries
     max_assign_dist = max(120.0, 9.0 * scale.char_h)
     n_parts = len(all_parts)
@@ -1476,6 +1510,10 @@ def _read_once(
     assigned_ref_idx: dict[int, int] = {}
     used_text_indices: set[int] = set()
 
+    if instances is not None:
+        repair(all_parts, ref_boxes, wires, text_entries, used_text_indices,
+               reserved_label_idx, reader, image, scale.char_h, batch_size, crop_box,
+               body_pin_ok, REF_RE)
     if n_parts > 0 and n_refs > 0:
         cost = np.full((n_parts, n_refs + n_parts), max_assign_dist, dtype=np.float64)
         boxes_arr = np.asarray([p["box"] for p in all_parts], dtype=np.float64)
@@ -1526,7 +1564,7 @@ def _read_once(
                         # box_distance is already the minimum external boundary gap.
                         if x <= cx <= u or y <= cy <= v:
                             d -= .65 * scale.char_h
-                    cost[pi, ri] = d + prefix_pen + occ
+                    cost[pi, ri] = d + prefix_pen + occ + .5 * scale.char_h * (not rtb.get("valid_json", True))
         r_ind, c_ind = linear_sum_assignment(cost)
         for pi, ri in zip(r_ind, c_ind, strict=True):
             if ri < n_refs and cost[pi, ri] < max_assign_dist:
@@ -1582,7 +1620,7 @@ def _read_once(
                 else:
                     d_eff = d_part
                 if d_eff <= max_val_dist:
-                    vcost[pi, vi] = d_eff
+                    vcost[pi, vi] = d_eff + .5 * scale.char_h * (not vtb.get("valid_json", True))
         r_ind, c_ind = linear_sum_assignment(vcost)
         for pi, vi in zip(r_ind, c_ind, strict=True):
             if vi < len(val_pool) and vcost[pi, vi] < max_val_dist:
@@ -1617,6 +1655,9 @@ def _read_once(
             if res["pair"]:
                 region_pairs[pi] = (res["pair"][0], res["pair"][1])
 
+    if region_check and all_parts and reader.meta.get("model_name")=="CircuitRead-1.4-Mix":
+        from instance_solver import reread_context
+        reread_context(reader,image,all_parts,region_pairs,assigned_ref_idx,ref_boxes,scale.char_h,body_pin_ok,REF_RE)
     # Build final component & terminal records
     components: list[dict[str, Any]] = []
     terminals: list[dict[str, Any]] = []
@@ -1720,7 +1761,7 @@ def _read_once(
                     continue
                 emitted.append((sx, sy, side))
                 ptxt = stem.get("pin_text")
-                ok = body_pin_ok(ptxt)
+                ok = stem.get("sequence_verified") or body_pin_ok(ptxt)
                 rows.append({
                     "si": si, "stem": stem, "sx": sx, "sy": sy,
                     "ptxt": ptxt if ok else None,
@@ -1738,56 +1779,6 @@ def _read_once(
                 if counts[base] > 1:
                     row["pin_id"] = f"{base}_dup{counts[base]}"
                     row["dup"] = True
-            # Local-only rescue for already-failed pin identities (duplicate suffix or P#):
-            # attach the nearest unclaimed printed pin token that is strictly closer to
-            # THIS stem than to any other stem on the body (within 2.5*char_h). Clean stems
-            # are never touched, reordered, or stripped of their token.
-            claimed_tokens = {r["ptxt"] for r in rows if r["ptxt"]}
-            failed = [r for r in rows if r["dup"] or re.fullmatch(r"P\d+", r["pin_id"])]
-            if failed and text_entries:
-                _pin_words = {"IN", "OUT", "GND", "VCC", "NC", "EP", "PAD", "SH"}
-                cands_avail: list[tuple[str, int, list[int]]] = []
-                for tb in text_entries:
-                    txt = tb.get("text")
-                    if not body_pin_ok(txt) or txt in _pin_words:
-                        continue
-                    tidx = tb.get("idx")
-                    if tidx in used_text_indices or tidx in reserved_label_idx:
-                        continue
-                    if txt in claimed_tokens:
-                        continue
-                    cands_avail.append((txt, int(tidx), tb["box"]))
-                taken_idx: set[int] = set()
-                for r in failed:
-                    best = None
-                    for txt, tidx, bbox in cands_avail:
-                        if tidx in taken_idx or txt in claimed_tokens:
-                            continue
-                        dx_ = max(bbox[0] - r["sx"], 0.0, r["sx"] - bbox[2])
-                        dy_ = max(bbox[1] - r["sy"], 0.0, r["sy"] - bbox[3])
-                        d_this = hypot(dx_, dy_)
-                        if d_this > 2.5 * scale.char_h:
-                            continue
-                        strictly = True
-                        for o in rows:
-                            if o is r:
-                                continue
-                            ox_ = max(bbox[0] - o["sx"], 0.0, o["sx"] - bbox[2])
-                            oy_ = max(bbox[1] - o["sy"], 0.0, o["sy"] - bbox[3])
-                            if hypot(ox_, oy_) <= d_this + 1e-6:
-                                strictly = False
-                                break
-                        if not strictly:
-                            continue
-                        if best is None or d_this < best[0]:
-                            best = (d_this, txt, tidx)
-                    if best is not None:
-                        _, txt, tidx = best
-                        r["pin_id"] = txt
-                        r["role"] = "printed_pin"
-                        r["dup"] = False
-                        claimed_tokens.add(txt)
-                        taken_idx.add(tidx)
             for row in rows:
                 if row["role"] == "unprinted_pin" and "unprinted_pin_order" not in flags:
                     flags.append("unprinted_pin_order")

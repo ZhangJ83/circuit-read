@@ -4,7 +4,7 @@
 
 ## Two sources of geometry
 
-Adaptive clustering separates likely wire, symbol and text layers. A grayscale projection supplies a second view of ink. The domain-randomized geometry U-Net has about 7.8 million parameters and was trained on 596 sheets. It blends overlapping tiles into full-resolution wire, symbol, pin, junction and crossing probabilities. The frontend shares this evidence within a page and releases it before reading crops.
+The 30,758,056-parameter ConvNeXt-style U-Net blends native-resolution tiles with a full-page view. It estimates wires, symbols, text, junctions, crossings and pin tips. Signed vectors associate pin tips and body pixels with component centers. A page-adaptive split uses learned evidence and physical runs to recover fine strokes. Center votes can separate fused components.
 
 At uncertain four-way intersections, strong crossing evidence with weak junction support preserves separate paths. Strong unopposed junction evidence can recover a faint dot. T-junctions remain conductive. Geometric evidence determines clear cases.
 
@@ -14,10 +14,8 @@ The monochrome path grows connected wire and symbol masks from confident ink and
 
 ## Reading and matching
 
-A generic DBNet detector proposes horizontal and rotated text crops. The default single VLM reads fields and checks component regions. Hungarian assignment considers distance, intervening bodies and the positions of pin captions. The solver groups candidate nets and flags duplicate references, ambiguous pins and empty extractions.
+A generic DBNet detector proposes text boxes. The CircuitRead reader processes isolated text and component crops. Repeated lead rows require consistent spacing and opposing strokes. The solver uses global assignments for references, values and remaining pin candidates. Ownership votes can reassign leads between neighboring bodies. Conflicting or missing text can trigger a second, higher-resolution read. A learned context response must agree with existing evidence before it fills missing pin numbers.
 
-The default U-Net path suppresses the legacy neural-gray fallback. Explicit stitched-map mode may load another VLM. That mode parks the active model, clears cached CUDA graphs, collects unused objects and attempts a safe restore. Available host commit memory still limits large inputs.
+## Editable output
 
-## Review interface
-
-JSON captures candidate components, terminals, nets and review flags. The Markdown codec validates a canonical round trip. The local viewer embeds the drawing and supports pin and net highlighting. The separate protocol package runs without PyTorch.
+The graph determines terminal membership. Wire paths, symbol contours and fallback boxes use source-image coordinates. Each terminal stores reference, pin and net attributes. XML and electrical round-trip validation compare the drawing with the predicted document. The separate benchmark compares predictions with electrical ground truth.

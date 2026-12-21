@@ -5,7 +5,7 @@ batch jobs, or notebooks. One model load stays resident on the GPU; call process
 process_batch() repeatedly with zero re-initialisation cost.
 
     from api import CircuitReadUniversalPipeline
-    pipe = CircuitReadUniversalPipeline(checkpoint="1.0-Mix")
+    pipe = CircuitReadUniversalPipeline(checkpoint="CircuitRead-1.4-Mix")
     out = pipe.process_file("board.png")
     print(out["markdown"])      # lossless CircuitRead-Markdown netlist
     out["doc"]                  # structured dict: components / terminals / nets / review_flags
@@ -32,6 +32,7 @@ for _p in (str(PKG_DIR), str(WORKSPACE / "circuitread_pilot"), str(WORKSPACE / "
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+from semantic_svg_codec import to_semantic_svg, to_netlist
 from dual_discovery import discover_and_read
 try:
     from circuitread_protocol.md_protocol import parse_markdown, render_markdown
@@ -62,7 +63,7 @@ class CircuitReadUniversalPipeline:
     ----------
     checkpoint : str
         Geometry/OCR checkpoint label (see model_adapter.KNOWN_CHECKPOINTS), e.g.
-        "1.0-Mix", "1218-0333", "1.0-Real". Loaded once and kept on the GPU.
+        "CircuitRead-1.4-Mix", "1218-0333", "1.0-Real". Loaded once and kept on the GPU.
     use_neural_maps : bool
         Fuse the model's stitched DFHP/FineGeometry heatmaps into the front-end.
     ocr_checkpoint : str | None
@@ -82,7 +83,7 @@ class CircuitReadUniversalPipeline:
 
     def __init__(
         self,
-        checkpoint: str = "1.0-Mix",
+        checkpoint: str = "CircuitRead-1.4-Mix",
         use_neural_maps: bool = False,
         ocr_checkpoint: str | None = None,
         batch_size: int = 4,
@@ -151,7 +152,8 @@ class CircuitReadUniversalPipeline:
         parsed = parse_markdown(md)
         if render_markdown(parsed) != md:
             raise RuntimeError(f"Markdown round-trip failed on {source_name}")
-        return {"markdown": md, "doc": parsed, "seconds": round(time.monotonic() - t0, 2),
+        return {"svg": to_semantic_svg(parsed, front, discovered), "netlist": to_netlist(parsed),
+                "markdown": md, "doc": parsed, "seconds": round(time.monotonic() - t0, 2),
                 "source": source_name, "checkpoint": self.adapter.label, "mode": mode}
 
     def process_file(self, path: str | Path) -> dict[str, Any]:
