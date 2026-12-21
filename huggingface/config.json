@@ -1,0 +1,62 @@
+{
+  "architectures": [
+    "FullCircuitRead"
+  ],
+  "backbone": "PaddleOCRVLForConditionalGeneration",
+  "pipeline": "circuitread-md-v1",
+  "checkpoints": {
+    "1.0-Mix": {
+      "stage": "S2",
+      "spec": {
+        "variant": "C",
+        "pin_cap": 512,
+        "pair_weight": 0.1
+      },
+      "vision": "sparse",
+      "parameters": 913865096,
+      "checkpoint_sha256": "eb3292b253f036a3a0931b17981f5ec58cb94ff9e9905601a25da3774e7d8d92",
+      "bytes": 1841030184,
+      "manifest_sha256": "a27cb1b5a9923ad660cb26e504411479c15da356ac00c0806b787dc7ee343d61"
+    },
+    "1218-0333": {
+      "stage": "S2",
+      "spec": {
+        "variant": "C",
+        "pin_cap": 512,
+        "pair_weight": 0.1,
+        "fine_geometry": {
+          "name": "dfhp4",
+          "scale": 4,
+          "rate": 0.0008,
+          "tensors": 54,
+          "parameters": 407570,
+          "pointer": true,
+          "routes": 11,
+          "samples": 385,
+          "channels": 3
+        }
+      },
+      "vision": "sparse",
+      "parameters": 914272666,
+      "checkpoint_sha256": "bca90b4f331e2bbcef427445a19cdf16da28441c40f2a0e47b86d0ea78ca5b10",
+      "bytes": 1841929407,
+      "manifest_sha256": "d22ba986fb8c91f191ca58939a5cd48e3408adc6cab9f88aba5d5e002edf2c42"
+    }
+  },
+  "version": "0.13.2",
+  "default_ocr": "1.0-Mix",
+  "geometry": {
+    "file": "v13_geom_unet_best.pt",
+    "architecture": "UniversalGeomUNet",
+    "channels": [
+      "wire",
+      "symbol",
+      "pin",
+      "junction",
+      "crossing"
+    ],
+    "routes": "all",
+    "bytes": 31328930,
+    "sha256": "1d7fea18ae8ad237bf0b0b2f5e9484739656409aa340d2a6514666360e5f85a2"
+  }
+}

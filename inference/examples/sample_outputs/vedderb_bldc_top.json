@@ -1,0 +1,2142 @@
+{
+  "metadata": {
+    "schema": "circuitread-md-v1",
+    "source": "vedderb_bldc_top.png",
+    "size": [
+      3509,
+      2484
+    ],
+    "checkpoint": "1.0-Mix",
+    "weights_sha256": "eb3292b253f036a3a0931b17981f5ec58cb94ff9e9905601a25da3774e7d8d92",
+    "mode": "universal-monochrome-neural-v1"
+  },
+  "components": [
+    {
+      "ref": "K1",
+      "value": "SERVO",
+      "category": "ic_or_connector",
+      "status": "ok",
+      "center": [
+        2235.0,
+        1698.0
+      ],
+      "flags": [
+        "duplicate_pin",
+        "region_rescued_ref",
+        "unprinted_pin_order"
+      ]
+    },
+    {
+      "ref": "P1",
+      "value": "CANBUS",
+      "category": "ic_or_connector",
+      "status": "ok",
+      "center": [
+        330.0,
+        1398.0
+      ],
+      "flags": [
+        "duplicate_pin",
+        "unprinted_pin_order"
+      ]
+    },
+    {
+      "ref": "P101",
+      "value": "CANBUS",
+      "category": "discrete_2pin",
+      "status": "ok",
+      "center": [
+        375.0,
+        1170.0
+      ],
+      "flags": [
+        "unprinted_pin_order"
+      ]
+    },
+    {
+      "ref": "P3",
+      "value": "PWR_COMM",
+      "category": "ic_or_connector",
+      "status": "ok",
+      "center": [
+        375.0,
+        1668.0
+      ],
+      "flags": [
+        "duplicate_pin",
+        "unprinted_pin_order"
+      ]
+    },
+    {
+      "ref": "R4",
+      "value": "100n",
+      "category": "ic_or_connector",
+      "status": "ok",
+      "center": [
+        615.0,
+        663.0
+      ],
+      "flags": [
+        "region_repaired_ref",
+        "unprinted_pin_order"
+      ]
+    },
+    {
+      "ref": "R5",
+      "value": "100R if used as",
+      "category": "discrete_2pin",
+      "status": "ok",
+      "center": [
+        1980.0,
+        1668.0
+      ],
+      "flags": [
+        "unprinted_pin_order"
+      ]
+    },
+    {
+      "ref": "R53",
+      "value": "SHUNT",
+      "category": "ic_or_connector",
+      "status": "ok",
+      "center": [
+        2535.0,
+        1458.0
+      ],
+      "flags": [
+        "duplicate_pin"
+      ]
+    },
+    {
+      "ref": "R54",
+      "value": "SHUN1",
+      "category": "ic_or_connector",
+      "status": "ok",
+      "center": [
+        2445.0,
+        1308.0
+      ],
+      "flags": [
+        "duplicate_pin",
+        "unprinted_pin_order"
+      ]
+    },
+    {
+      "ref": "R5_DUP2",
+      "value": "2k2",
+      "category": "discrete_2pin",
+      "status": "ok",
+      "center": [
+        1965.0,
+        1728.0
+      ],
+      "flags": [
+        "duplicate_ref",
+        "region_repaired_ref",
+        "unprinted_pin_order"
+      ]
+    },
+    {
+      "ref": "R6",
+      "value": "103",
+      "category": "ic_or_connector",
+      "status": "ok",
+      "center": [
+        720.0,
+        948.0
+      ],
+      "flags": [
+        "region_rescued_ref",
+        "unprinted_pin_order"
+      ]
+    },
+    {
+      "ref": "X1A",
+      "value": "P101",
+      "category": "ic_or_connector",
+      "status": "ok",
+      "center": [
+        352.5,
+        948.0
+      ],
+      "flags": [
+        "unprinted_pin_order"
+      ]
+    }
+  ],
+  "terminals": [
+    {
+      "ref": "K1",
+      "pin": "1",
+      "role": "printed_pin",
+      "xy": [
+        2200.0,
+        1661.0
+      ],
+      "net": "#open-K1-1",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "K1",
+      "pin": "2",
+      "role": "printed_pin",
+      "xy": [
+        2200.0,
+        1691.0
+      ],
+      "net": "#open-K1-2",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "K1",
+      "pin": "2_dup2",
+      "role": "printed_pin",
+      "xy": [
+        2200.0,
+        1721.0
+      ],
+      "net": "#open-K1-2_dup2",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "K1",
+      "pin": "57",
+      "role": "printed_pin",
+      "xy": [
+        2200.0,
+        1704.0
+      ],
+      "net": "#open-K1-57",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "K1",
+      "pin": "57_dup2",
+      "role": "printed_pin",
+      "xy": [
+        2200.0,
+        1734.0
+      ],
+      "net": "#open-K1-57_dup2",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "K1",
+      "pin": "C",
+      "role": "printed_pin",
+      "xy": [
+        2200.0,
+        1674.0
+      ],
+      "net": "#open-K1-C",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "K1",
+      "pin": "P1",
+      "role": "unprinted_pin",
+      "xy": [
+        2128.0,
+        1667.0
+      ],
+      "net": "#wire-64",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "K1",
+      "pin": "P2",
+      "role": "unprinted_pin",
+      "xy": [
+        2128.0,
+        1697.0
+      ],
+      "net": "#wire-66",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "K1",
+      "pin": "P3",
+      "role": "unprinted_pin",
+      "xy": [
+        2128.0,
+        1727.0
+      ],
+      "net": "GND",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P1",
+      "pin": "2",
+      "role": "printed_pin",
+      "xy": [
+        367.0,
+        1450.0
+      ],
+      "net": "#open-P1-2",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P1",
+      "pin": "3",
+      "role": "printed_pin",
+      "xy": [
+        436.0,
+        1412.0
+      ],
+      "net": "#wire-51",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P1",
+      "pin": "3_dup2",
+      "role": "printed_pin",
+      "xy": [
+        367.0,
+        1420.0
+      ],
+      "net": "#open-P1-3_dup2",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P1",
+      "pin": "3_dup3",
+      "role": "printed_pin",
+      "xy": [
+        366.0,
+        1435.0
+      ],
+      "net": "#open-P1-3_dup3",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P1",
+      "pin": "4",
+      "role": "printed_pin",
+      "xy": [
+        436.0,
+        1382.0
+      ],
+      "net": "HALL2_IN",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P1",
+      "pin": "4_dup2",
+      "role": "printed_pin",
+      "xy": [
+        367.0,
+        1390.0
+      ],
+      "net": "#open-P1-4_dup2",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P1",
+      "pin": "4_dup3",
+      "role": "printed_pin",
+      "xy": [
+        366.0,
+        1465.0
+      ],
+      "net": "#open-P1-4_dup3",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P1",
+      "pin": "5",
+      "role": "printed_pin",
+      "xy": [
+        366.0,
+        1315.0
+      ],
+      "net": "#open-P1-5",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P1",
+      "pin": "5_dup2",
+      "role": "printed_pin",
+      "xy": [
+        367.0,
+        1360.0
+      ],
+      "net": "#open-P1-5_dup2",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P1",
+      "pin": "6",
+      "role": "printed_pin",
+      "xy": [
+        367.0,
+        1330.0
+      ],
+      "net": "#open-P1-6",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P1",
+      "pin": "B1",
+      "role": "printed_pin",
+      "xy": [
+        367.0,
+        1480.0
+      ],
+      "net": "#open-P1-B1",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P1",
+      "pin": "P1",
+      "role": "unprinted_pin",
+      "xy": [
+        436.0,
+        1322.0
+      ],
+      "net": "NOT",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P1",
+      "pin": "P12",
+      "role": "unprinted_pin",
+      "xy": [
+        366.0,
+        1405.0
+      ],
+      "net": "#open-P1-P12",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P1",
+      "pin": "P2",
+      "role": "unprinted_pin",
+      "xy": [
+        436.0,
+        1352.0
+      ],
+      "net": "#wire-47",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P1",
+      "pin": "P5",
+      "role": "unprinted_pin",
+      "xy": [
+        436.0,
+        1442.0
+      ],
+      "net": "+5V",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P1",
+      "pin": "P8",
+      "role": "unprinted_pin",
+      "xy": [
+        366.0,
+        1345.0
+      ],
+      "net": "#open-P1-P8",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P1",
+      "pin": "VCC",
+      "role": "printed_pin",
+      "xy": [
+        366.0,
+        1375.0
+      ],
+      "net": "#open-P1-VCC",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P101",
+      "pin": "1",
+      "role": "inferred_order",
+      "xy": [
+        437.0,
+        1157.0
+      ],
+      "net": "#wire-34",
+      "evidence": "ws_contact"
+    },
+    {
+      "ref": "P101",
+      "pin": "2",
+      "role": "inferred_order",
+      "xy": [
+        437.0,
+        1187.0
+      ],
+      "net": "#wire-38",
+      "evidence": "ws_contact"
+    },
+    {
+      "ref": "P3",
+      "pin": "2",
+      "role": "printed_pin",
+      "xy": [
+        437.0,
+        1577.0
+      ],
+      "net": "GND",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P3",
+      "pin": "2_dup2",
+      "role": "printed_pin",
+      "xy": [
+        419.0,
+        1577.0
+      ],
+      "net": "#open-P3-2_dup2",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P3",
+      "pin": "3",
+      "role": "printed_pin",
+      "xy": [
+        419.0,
+        1637.0
+      ],
+      "net": "#open-P3-3",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P3",
+      "pin": "4",
+      "role": "printed_pin",
+      "xy": [
+        419.0,
+        1667.0
+      ],
+      "net": "#open-P3-4",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P3",
+      "pin": "5",
+      "role": "printed_pin",
+      "xy": [
+        419.0,
+        1697.0
+      ],
+      "net": "#open-P3-5",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P3",
+      "pin": "6",
+      "role": "printed_pin",
+      "xy": [
+        419.0,
+        1727.0
+      ],
+      "net": "#open-P3-6",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P3",
+      "pin": "7",
+      "role": "printed_pin",
+      "xy": [
+        436.0,
+        1757.0
+      ],
+      "net": "ADC_EXT2",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P3",
+      "pin": "7_dup2",
+      "role": "printed_pin",
+      "xy": [
+        419.0,
+        1757.0
+      ],
+      "net": "#open-P3-7_dup2",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P3",
+      "pin": "C",
+      "role": "printed_pin",
+      "xy": [
+        465.0,
+        1727.0
+      ],
+      "net": "RX_SCL",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P3",
+      "pin": "P2",
+      "role": "unprinted_pin",
+      "xy": [
+        437.0,
+        1607.0
+      ],
+      "net": "GND",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P3",
+      "pin": "P3",
+      "role": "unprinted_pin",
+      "xy": [
+        469.0,
+        1667.0
+      ],
+      "net": "#wire-62",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P3",
+      "pin": "P4",
+      "role": "unprinted_pin",
+      "xy": [
+        465.0,
+        1697.0
+      ],
+      "net": "TX_SDA",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "P3",
+      "pin": "P8",
+      "role": "unprinted_pin",
+      "xy": [
+        419.0,
+        1607.0
+      ],
+      "net": "#open-P3-P8",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "R4",
+      "pin": "7",
+      "role": "printed_pin",
+      "xy": [
+        538.0,
+        677.0
+      ],
+      "net": "GND",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "R4",
+      "pin": "P1",
+      "role": "unprinted_pin",
+      "xy": [
+        538.0,
+        647.0
+      ],
+      "net": "V_SUPPLY",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "R4",
+      "pin": "P2",
+      "role": "unprinted_pin",
+      "xy": [
+        691.0,
+        647.0
+      ],
+      "net": "COIL1",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "R4",
+      "pin": "P4",
+      "role": "unprinted_pin",
+      "xy": [
+        691.0,
+        677.0
+      ],
+      "net": "COIL1",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "R4",
+      "pin": "P5",
+      "role": "unprinted_pin",
+      "xy": [
+        553.0,
+        722.0
+      ],
+      "net": "GND",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "R4",
+      "pin": "P6",
+      "role": "unprinted_pin",
+      "xy": [
+        676.0,
+        722.0
+      ],
+      "net": "#wire-5",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "R5",
+      "pin": "1",
+      "role": "inferred_order",
+      "xy": [
+        1903.0,
+        1667.0
+      ],
+      "net": "SERVO",
+      "evidence": "ws_contact"
+    },
+    {
+      "ref": "R5",
+      "pin": "2",
+      "role": "inferred_order",
+      "xy": [
+        2056.0,
+        1667.0
+      ],
+      "net": "#wire-64",
+      "evidence": "ws_contact"
+    },
+    {
+      "ref": "R53",
+      "pin": "3",
+      "role": "printed_pin",
+      "xy": [
+        2493.0,
+        1487.0
+      ],
+      "net": "#open-R53-3",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "R53",
+      "pin": "4",
+      "role": "printed_pin",
+      "xy": [
+        2493.0,
+        1427.0
+      ],
+      "net": "#open-R53-4",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "R53",
+      "pin": "7",
+      "role": "printed_pin",
+      "xy": [
+        2534.0,
+        1380.0
+      ],
+      "net": "H1_LOW",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "R53",
+      "pin": "7_dup2",
+      "role": "printed_pin",
+      "xy": [
+        2442.0,
+        1427.0
+      ],
+      "net": "#wire-53",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "R53",
+      "pin": "7_dup3",
+      "role": "printed_pin",
+      "xy": [
+        2534.0,
+        1533.0
+      ],
+      "net": "#open-R53-7_dup3",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "R53",
+      "pin": "I1",
+      "role": "printed_pin",
+      "xy": [
+        2442.0,
+        1487.0
+      ],
+      "net": "#wire-56",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "R54",
+      "pin": "3",
+      "role": "printed_pin",
+      "xy": [
+        2403.0,
+        1277.0
+      ],
+      "net": "#open-R54-3",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "R54",
+      "pin": "7",
+      "role": "printed_pin",
+      "xy": [
+        2444.0,
+        1231.0
+      ],
+      "net": "#wire-40",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "R54",
+      "pin": "7_dup2",
+      "role": "printed_pin",
+      "xy": [
+        2444.0,
+        1383.0
+      ],
+      "net": "#open-R54-7_dup2",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "R54",
+      "pin": "I1",
+      "role": "printed_pin",
+      "xy": [
+        2353.0,
+        1337.0
+      ],
+      "net": "#wire-46",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "R54",
+      "pin": "P2",
+      "role": "unprinted_pin",
+      "xy": [
+        2353.0,
+        1277.0
+      ],
+      "net": "#wire-42",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "R54",
+      "pin": "P5",
+      "role": "unprinted_pin",
+      "xy": [
+        2403.0,
+        1337.0
+      ],
+      "net": "#open-R54-P5",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "R5_DUP2",
+      "pin": "1",
+      "role": "inferred_order",
+      "xy": [
+        1903.0,
+        1727.0
+      ],
+      "net": "#wire-68",
+      "evidence": "split_pair"
+    },
+    {
+      "ref": "R5_DUP2",
+      "pin": "2",
+      "role": "inferred_order",
+      "xy": [
+        2026.0,
+        1727.0
+      ],
+      "net": "GND",
+      "evidence": "split_pair"
+    },
+    {
+      "ref": "R6",
+      "pin": "04",
+      "role": "printed_pin",
+      "xy": [
+        796.0,
+        947.0
+      ],
+      "net": "#wire-22",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "R6",
+      "pin": "3",
+      "role": "printed_pin",
+      "xy": [
+        796.0,
+        917.0
+      ],
+      "net": "USB_DM",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "R6",
+      "pin": "9",
+      "role": "printed_pin",
+      "xy": [
+        796.0,
+        887.0
+      ],
+      "net": "+5V",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "R6",
+      "pin": "P1",
+      "role": "unprinted_pin",
+      "xy": [
+        643.0,
+        887.0
+      ],
+      "net": "#wire-14",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "R6",
+      "pin": "P3",
+      "role": "unprinted_pin",
+      "xy": [
+        643.0,
+        917.0
+      ],
+      "net": "#wire-17",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "R6",
+      "pin": "P5",
+      "role": "unprinted_pin",
+      "xy": [
+        643.0,
+        947.0
+      ],
+      "net": "#wire-21",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "X1A",
+      "pin": "3",
+      "role": "printed_pin",
+      "xy": [
+        436.0,
+        917.0
+      ],
+      "net": "#wire-17",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "X1A",
+      "pin": "P1",
+      "role": "unprinted_pin",
+      "xy": [
+        436.0,
+        887.0
+      ],
+      "net": "#wire-14",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "X1A",
+      "pin": "P3",
+      "role": "unprinted_pin",
+      "xy": [
+        436.0,
+        947.0
+      ],
+      "net": "#wire-21",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "X1A",
+      "pin": "P4",
+      "role": "unprinted_pin",
+      "xy": [
+        436.0,
+        1007.0
+      ],
+      "net": "#wire-25",
+      "evidence": "body_edge"
+    },
+    {
+      "ref": "X1A",
+      "pin": "P5",
+      "role": "unprinted_pin",
+      "xy": [
+        432.0,
+        977.0
+      ],
+      "net": "#open-X1A-P5",
+      "evidence": "body_edge"
+    }
+  ],
+  "nets": [
+    {
+      "name": "#open-K1-1",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "K1",
+          "pin": "1",
+          "xy": [
+            2200.0,
+            1661.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-K1-2",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "K1",
+          "pin": "2",
+          "xy": [
+            2200.0,
+            1691.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-K1-2_dup2",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "K1",
+          "pin": "2_dup2",
+          "xy": [
+            2200.0,
+            1721.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-K1-57",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "K1",
+          "pin": "57",
+          "xy": [
+            2200.0,
+            1704.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-K1-57_dup2",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "K1",
+          "pin": "57_dup2",
+          "xy": [
+            2200.0,
+            1734.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-K1-C",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "K1",
+          "pin": "C",
+          "xy": [
+            2200.0,
+            1674.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-P1-2",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "P1",
+          "pin": "2",
+          "xy": [
+            367.0,
+            1450.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-P1-3_dup2",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "P1",
+          "pin": "3_dup2",
+          "xy": [
+            367.0,
+            1420.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-P1-3_dup3",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "P1",
+          "pin": "3_dup3",
+          "xy": [
+            366.0,
+            1435.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-P1-4_dup2",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "P1",
+          "pin": "4_dup2",
+          "xy": [
+            367.0,
+            1390.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-P1-4_dup3",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "P1",
+          "pin": "4_dup3",
+          "xy": [
+            366.0,
+            1465.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-P1-5",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "P1",
+          "pin": "5",
+          "xy": [
+            366.0,
+            1315.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-P1-5_dup2",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "P1",
+          "pin": "5_dup2",
+          "xy": [
+            367.0,
+            1360.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-P1-6",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "P1",
+          "pin": "6",
+          "xy": [
+            367.0,
+            1330.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-P1-B1",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "P1",
+          "pin": "B1",
+          "xy": [
+            367.0,
+            1480.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-P1-P12",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "P1",
+          "pin": "P12",
+          "xy": [
+            366.0,
+            1405.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-P1-P8",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "P1",
+          "pin": "P8",
+          "xy": [
+            366.0,
+            1345.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-P1-VCC",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "P1",
+          "pin": "VCC",
+          "xy": [
+            366.0,
+            1375.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-P3-2_dup2",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "P3",
+          "pin": "2_dup2",
+          "xy": [
+            419.0,
+            1577.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-P3-3",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "P3",
+          "pin": "3",
+          "xy": [
+            419.0,
+            1637.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-P3-4",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "P3",
+          "pin": "4",
+          "xy": [
+            419.0,
+            1667.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-P3-5",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "P3",
+          "pin": "5",
+          "xy": [
+            419.0,
+            1697.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-P3-6",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "P3",
+          "pin": "6",
+          "xy": [
+            419.0,
+            1727.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-P3-7_dup2",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "P3",
+          "pin": "7_dup2",
+          "xy": [
+            419.0,
+            1757.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-P3-P8",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "P3",
+          "pin": "P8",
+          "xy": [
+            419.0,
+            1607.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-R53-3",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "R53",
+          "pin": "3",
+          "xy": [
+            2493.0,
+            1487.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-R53-4",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "R53",
+          "pin": "4",
+          "xy": [
+            2493.0,
+            1427.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-R53-7_dup3",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "R53",
+          "pin": "7_dup3",
+          "xy": [
+            2534.0,
+            1533.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-R54-3",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "R54",
+          "pin": "3",
+          "xy": [
+            2403.0,
+            1277.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-R54-7_dup2",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "R54",
+          "pin": "7_dup2",
+          "xy": [
+            2444.0,
+            1383.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-R54-P5",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "R54",
+          "pin": "P5",
+          "xy": [
+            2403.0,
+            1337.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#open-X1A-P5",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "X1A",
+          "pin": "P5",
+          "xy": [
+            432.0,
+            977.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#wire-14",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "R6",
+          "pin": "P1",
+          "xy": [
+            643.0,
+            887.0
+          ]
+        },
+        {
+          "ref": "X1A",
+          "pin": "P1",
+          "xy": [
+            436.0,
+            887.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#wire-17",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "R6",
+          "pin": "P3",
+          "xy": [
+            643.0,
+            917.0
+          ]
+        },
+        {
+          "ref": "X1A",
+          "pin": "3",
+          "xy": [
+            436.0,
+            917.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#wire-21",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "R6",
+          "pin": "P5",
+          "xy": [
+            643.0,
+            947.0
+          ]
+        },
+        {
+          "ref": "X1A",
+          "pin": "P3",
+          "xy": [
+            436.0,
+            947.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#wire-22",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "R6",
+          "pin": "04",
+          "xy": [
+            796.0,
+            947.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#wire-25",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "X1A",
+          "pin": "P4",
+          "xy": [
+            436.0,
+            1007.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#wire-34",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "P101",
+          "pin": "1",
+          "xy": [
+            437.0,
+            1157.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#wire-38",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "P101",
+          "pin": "2",
+          "xy": [
+            437.0,
+            1187.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#wire-40",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "R54",
+          "pin": "7",
+          "xy": [
+            2444.0,
+            1231.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#wire-42",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "R54",
+          "pin": "P2",
+          "xy": [
+            2353.0,
+            1277.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#wire-46",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "R54",
+          "pin": "I1",
+          "xy": [
+            2353.0,
+            1337.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#wire-47",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "P1",
+          "pin": "P2",
+          "xy": [
+            436.0,
+            1352.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#wire-5",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "R4",
+          "pin": "P6",
+          "xy": [
+            676.0,
+            722.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#wire-51",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "P1",
+          "pin": "3",
+          "xy": [
+            436.0,
+            1412.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#wire-53",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "R53",
+          "pin": "7_dup2",
+          "xy": [
+            2442.0,
+            1427.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#wire-56",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "R53",
+          "pin": "I1",
+          "xy": [
+            2442.0,
+            1487.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#wire-62",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "P3",
+          "pin": "P3",
+          "xy": [
+            469.0,
+            1667.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#wire-64",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "K1",
+          "pin": "P1",
+          "xy": [
+            2128.0,
+            1667.0
+          ]
+        },
+        {
+          "ref": "R5",
+          "pin": "2",
+          "xy": [
+            2056.0,
+            1667.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#wire-66",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "K1",
+          "pin": "P2",
+          "xy": [
+            2128.0,
+            1697.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "#wire-68",
+      "scope": "anonymous",
+      "endpoints": [
+        {
+          "ref": "R5_DUP2",
+          "pin": "1",
+          "xy": [
+            1903.0,
+            1727.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "V_SUPPLY",
+      "scope": "global",
+      "endpoints": [
+        {
+          "ref": "R4",
+          "pin": "P1",
+          "xy": [
+            538.0,
+            647.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ADC_EXT2",
+      "scope": "local",
+      "endpoints": [
+        {
+          "ref": "P3",
+          "pin": "7",
+          "xy": [
+            436.0,
+            1757.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "COIL1",
+      "scope": "local",
+      "endpoints": [
+        {
+          "ref": "R4",
+          "pin": "P2",
+          "xy": [
+            691.0,
+            647.0
+          ]
+        },
+        {
+          "ref": "R4",
+          "pin": "P4",
+          "xy": [
+            691.0,
+            677.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "H1_LOW",
+      "scope": "local",
+      "endpoints": [
+        {
+          "ref": "R53",
+          "pin": "7",
+          "xy": [
+            2534.0,
+            1380.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "HALL2_IN",
+      "scope": "local",
+      "endpoints": [
+        {
+          "ref": "P1",
+          "pin": "4",
+          "xy": [
+            436.0,
+            1382.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "RX_SCL",
+      "scope": "local",
+      "endpoints": [
+        {
+          "ref": "P3",
+          "pin": "C",
+          "xy": [
+            465.0,
+            1727.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SERVO",
+      "scope": "local",
+      "endpoints": [
+        {
+          "ref": "R5",
+          "pin": "1",
+          "xy": [
+            1903.0,
+            1667.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TX_SDA",
+      "scope": "local",
+      "endpoints": [
+        {
+          "ref": "P3",
+          "pin": "P4",
+          "xy": [
+            465.0,
+            1697.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "USB_DM",
+      "scope": "local",
+      "endpoints": [
+        {
+          "ref": "R6",
+          "pin": "3",
+          "xy": [
+            796.0,
+            917.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "+5V",
+      "scope": "power",
+      "endpoints": [
+        {
+          "ref": "P1",
+          "pin": "P5",
+          "xy": [
+            436.0,
+            1442.0
+          ]
+        },
+        {
+          "ref": "R6",
+          "pin": "9",
+          "xy": [
+            796.0,
+            887.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "GND",
+      "scope": "power",
+      "endpoints": [
+        {
+          "ref": "K1",
+          "pin": "P3",
+          "xy": [
+            2128.0,
+            1727.0
+          ]
+        },
+        {
+          "ref": "P3",
+          "pin": "2",
+          "xy": [
+            437.0,
+            1577.0
+          ]
+        },
+        {
+          "ref": "P3",
+          "pin": "P2",
+          "xy": [
+            437.0,
+            1607.0
+          ]
+        },
+        {
+          "ref": "R4",
+          "pin": "7",
+          "xy": [
+            538.0,
+            677.0
+          ]
+        },
+        {
+          "ref": "R4",
+          "pin": "P5",
+          "xy": [
+            553.0,
+            722.0
+          ]
+        },
+        {
+          "ref": "R5_DUP2",
+          "pin": "2",
+          "xy": [
+            2026.0,
+            1727.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "NOT",
+      "scope": "power",
+      "endpoints": [
+        {
+          "ref": "P1",
+          "pin": "P1",
+          "xy": [
+            436.0,
+            1322.0
+          ]
+        }
+      ]
+    }
+  ],
+  "review_flags": [
+    {
+      "code": "region_repaired_ref",
+      "target": "R4",
+      "detail": "Auto-detected ic_or_connector (ok) value='100n'"
+    },
+    {
+      "code": "unprinted_pin_order",
+      "target": "R4",
+      "detail": "Auto-detected ic_or_connector (ok) value='100n'"
+    },
+    {
+      "code": "unprinted_pin_order",
+      "target": "X1A",
+      "detail": "Auto-detected ic_or_connector (ok) value='P101'"
+    },
+    {
+      "code": "region_rescued_ref",
+      "target": "R6",
+      "detail": "Auto-detected ic_or_connector (ok) value='103'"
+    },
+    {
+      "code": "unprinted_pin_order",
+      "target": "R6",
+      "detail": "Auto-detected ic_or_connector (ok) value='103'"
+    },
+    {
+      "code": "duplicate_pin",
+      "target": "R54",
+      "detail": "Auto-detected ic_or_connector (ok) value='SHUN1'"
+    },
+    {
+      "code": "unprinted_pin_order",
+      "target": "R54",
+      "detail": "Auto-detected ic_or_connector (ok) value='SHUN1'"
+    },
+    {
+      "code": "duplicate_pin",
+      "target": "P1",
+      "detail": "Auto-detected ic_or_connector (ok) value='CANBUS'"
+    },
+    {
+      "code": "unprinted_pin_order",
+      "target": "P1",
+      "detail": "Auto-detected ic_or_connector (ok) value='CANBUS'"
+    },
+    {
+      "code": "duplicate_pin",
+      "target": "R53",
+      "detail": "Auto-detected ic_or_connector (ok) value='SHUNT'"
+    },
+    {
+      "code": "duplicate_pin",
+      "target": "P3",
+      "detail": "Auto-detected ic_or_connector (ok) value='PWR_COMM'"
+    },
+    {
+      "code": "unprinted_pin_order",
+      "target": "P3",
+      "detail": "Auto-detected ic_or_connector (ok) value='PWR_COMM'"
+    },
+    {
+      "code": "duplicate_pin",
+      "target": "K1",
+      "detail": "Auto-detected ic_or_connector (ok) value='SERVO'"
+    },
+    {
+      "code": "region_rescued_ref",
+      "target": "K1",
+      "detail": "Auto-detected ic_or_connector (ok) value='SERVO'"
+    },
+    {
+      "code": "unprinted_pin_order",
+      "target": "K1",
+      "detail": "Auto-detected ic_or_connector (ok) value='SERVO'"
+    },
+    {
+      "code": "unprinted_pin_order",
+      "target": "P101",
+      "detail": "Auto-detected discrete_2pin (ok) value='CANBUS'"
+    },
+    {
+      "code": "unprinted_pin_order",
+      "target": "R5",
+      "detail": "Auto-detected discrete_2pin (ok) value='100R if used as'"
+    },
+    {
+      "code": "duplicate_ref",
+      "target": "R5_DUP2",
+      "detail": "Auto-detected discrete_2pin (ok) value='2k2'"
+    },
+    {
+      "code": "region_repaired_ref",
+      "target": "R5_DUP2",
+      "detail": "Auto-detected discrete_2pin (ok) value='2k2'"
+    },
+    {
+      "code": "unprinted_pin_order",
+      "target": "R5_DUP2",
+      "detail": "Auto-detected discrete_2pin (ok) value='2k2'"
+    },
+    {
+      "code": "conflicting_net_labels",
+      "target": "wire_group_1",
+      "detail": "Multiple labels observed on same wire: ['GND', 'NOT'] (selected 'GND')"
+    },
+    {
+      "code": "conflicting_net_labels",
+      "target": "wire_group_4",
+      "detail": "Multiple labels observed on same wire: ['GND', 'NOT'] (selected 'GND')"
+    },
+    {
+      "code": "conflicting_net_labels",
+      "target": "wire_group_26",
+      "detail": "Multiple labels observed on same wire: ['GND', 'NOT'] (selected 'GND')"
+    },
+    {
+      "code": "conflicting_net_labels",
+      "target": "wire_group_37",
+      "detail": "Multiple labels observed on same wire: ['1V', 'GND', 'H2-LOW', 'H2_LOW'] (selected 'GND')"
+    },
+    {
+      "code": "conflicting_net_labels",
+      "target": "wire_group_57",
+      "detail": "Multiple labels observed on same wire: ['GND', 'NOT', 'ground', 'n g'] (selected 'GND')"
+    },
+    {
+      "code": "conflicting_net_labels",
+      "target": "wire_group_58",
+      "detail": "Multiple labels observed on same wire: ['GND', 'NOT'] (selected 'GND')"
+    },
+    {
+      "code": "conflicting_net_labels",
+      "target": "wire_group_59",
+      "detail": "Multiple labels observed on same wire: ['+5V', 'GND'] (selected 'GND')"
+    },
+    {
+      "code": "conflicting_net_labels",
+      "target": "wire_group_60",
+      "detail": "Multiple labels observed on same wire: ['GND', 'VCC'] (selected 'GND')"
+    },
+    {
+      "code": "conflicting_net_labels",
+      "target": "wire_group_69",
+      "detail": "Multiple labels observed on same wire: ['GND', 'NOT'] (selected 'GND')"
+    },
+    {
+      "code": "conflicting_net_labels",
+      "target": "wire_group_62",
+      "detail": "Multiple labels observed on same wire: ['ADC', 'ADC_EXT'] (selected '#wire-62')"
+    },
+    {
+      "code": "conflicting_net_labels",
+      "target": "wire_group_40",
+      "detail": "Multiple labels observed on same wire: ['H3 LOW', 'H3_LOW'] (selected '#wire-40')"
+    },
+    {
+      "code": "conflicting_net_labels",
+      "target": "wire_group_30",
+      "detail": "Multiple labels observed on same wire: ['CH1_VS', 'H2-VS'] (selected '#wire-30')"
+    },
+    {
+      "code": "conflicting_net_labels",
+      "target": "wire_group_24",
+      "detail": "Multiple labels observed on same wire: ['M H3', 'M_L3'] (selected '#wire-24')"
+    },
+    {
+      "code": "conflicting_net_labels",
+      "target": "wire_group_16",
+      "detail": "Multiple labels observed on same wire: ['M-H2', 'M_L2'] (selected '#wire-16')"
+    },
+    {
+      "code": "conflicting_net_labels",
+      "target": "wire_group_20",
+      "detail": "Multiple labels observed on same wire: ['M_H3', 'M_L3'] (selected '#wire-20')"
+    },
+    {
+      "code": "conflicting_net_labels",
+      "target": "wire_group_12",
+      "detail": "Multiple labels observed on same wire: ['M_H2', 'M_L2'] (selected '#wire-12')"
+    },
+    {
+      "code": "conflicting_net_labels",
+      "target": "wire_group_8",
+      "detail": "Multiple labels observed on same wire: ['M-H1', 'M_H1', 'M_L1'] (selected '#wire-8')"
+    }
+  ]
+}

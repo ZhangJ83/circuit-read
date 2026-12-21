@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="568" viewBox="0 0 1500 568" role="img" aria-labelledby="title desc">
+<title id="title">CircuitRead v13.2 architecture</title>
+<desc id="desc">Adaptive layers and learned geometry feed shared topology analysis, local OCR, global matching and human review.</desc>
+<rect width="1500" height="568" fill="#F4F8FA"/>
+<defs><marker id="end" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path fill="#537789" d="M0 0L8 4L0 8Z"/></marker></defs>
+<text x="38" y="54" fill="#102D43" font-family="Arial, sans-serif" font-size="36" font-weight="700">From a schematic image to a reviewable circuit graph</text>
+<text x="1230" y="51" fill="#00796D" font-family="Arial, sans-serif" font-size="22" font-weight="700">CircuitRead   /   v13.2</text>
+<rect x="36" y="140" width="212" height="276" rx="14" fill="white" stroke="#C3D4DE" stroke-width="2"/>
+<text x="55" y="177" fill="#4B6372" font-family="Arial, sans-serif" font-size="18" font-weight="700">01   INPUT</text>
+<g stroke="#00796D" stroke-width="4" fill="none" stroke-linejoin="round">
+<path d="M63 234 H100 L105 222 L115 246 L125 222 L135 246 L145 222 L150 234 H220 M175 234 V273 M153 273 H197 M153 287 H197 M175 287 V318 H63 V234"/>
+<circle cx="175" cy="234" r="6" fill="#00796D"/></g>
+<text x="55" y="361" fill="#102D43" font-family="Arial, sans-serif" font-size="25" font-weight="700">Raster page</text>
+<text x="55" y="391" fill="#4B6372" font-family="Arial, sans-serif" font-size="20" font-weight="400">Color or gray</text>
+<path d="M248 278 H272 V178 H299" fill="none" stroke="#537789" stroke-width="3" marker-end="url(#end)"/>
+<path d="M272 278 V385 H299" fill="none" stroke="#537789" stroke-width="3" marker-end="url(#end)"/>
+<rect x="300" y="92" width="396" height="171" rx="14" fill="#E0F4EE" stroke="#8DCABB" stroke-width="2"/>
+<text x="323" y="126" fill="#00796D" font-family="Arial, sans-serif" font-size="18" font-weight="700">02A   ADAPTIVE LAYERS</text>
+<text x="323" y="167" fill="#102D43" font-family="Arial, sans-serif" font-size="26" font-weight="700">Color and ink geometry</text>
+<text x="323" y="203" fill="#4B6372" font-family="Arial, sans-serif" font-size="21" font-weight="400">Separate wire, symbol and text</text>
+<text x="323" y="232" fill="#4B6372" font-family="Arial, sans-serif" font-size="21" font-weight="400">evidence using page statistics.</text>
+<rect x="300" y="294" width="396" height="172" rx="14" fill="#E8EFFE" stroke="#ADC1E4" stroke-width="2"/>
+<text x="323" y="329" fill="#2457B2" font-family="Arial, sans-serif" font-size="18" font-weight="700">02B   DOMAIN RANDOMIZATION</text>
+<text x="323" y="369" fill="#102D43" font-family="Arial, sans-serif" font-size="26" font-weight="700">7.8M geometry U-Net</text>
+<text x="323" y="406" fill="#4B6372" font-family="Arial, sans-serif" font-size="21" font-weight="400">Trace faint leads and distinguish</text>
+<text x="323" y="435" fill="#4B6372" font-family="Arial, sans-serif" font-size="21" font-weight="400">junction dots from crossings.</text>
+<path d="M696 178 H720 V278 H746" fill="none" stroke="#537789" stroke-width="3" marker-end="url(#end)"/>
+<path d="M696 385 H720 V278 H746" fill="none" stroke="#537789" stroke-width="3" marker-end="url(#end)"/>
+<rect x="747" y="140" width="319" height="276" rx="14" fill="white" stroke="#C3D4DE" stroke-width="2"/>
+<text x="769" y="177" fill="#4B6372" font-family="Arial, sans-serif" font-size="18" font-weight="700">03   READ AND TRACE</text>
+<text x="769" y="221" fill="#102D43" font-family="Arial, sans-serif" font-size="26" font-weight="700">Single-VLM OCR</text>
+<text x="769" y="256" fill="#4B6372" font-family="Arial, sans-serif" font-size="21" font-weight="400">Read text and pin crops</text>
+<text x="769" y="285" fill="#4B6372" font-family="Arial, sans-serif" font-size="21" font-weight="400">with 1.0-Mix.</text>
+<text x="769" y="341" fill="#102D43" font-family="Arial, sans-serif" font-size="24" font-weight="700">Wire topology</text>
+<text x="769" y="377" fill="#4B6372" font-family="Arial, sans-serif" font-size="20" font-weight="400">Group paths and contacts.</text>
+<path d="M1066 278 H1114" fill="none" stroke="#537789" stroke-width="3" marker-end="url(#end)"/>
+<rect x="1115" y="140" width="350" height="276" rx="14" fill="#102D43" stroke="#102D43" stroke-width="2"/>
+<text x="1136" y="177" fill="#8EEAD2" font-family="Arial, sans-serif" font-size="18" font-weight="700">04   ASSEMBLE</text>
+<text x="1136" y="221" fill="white" font-family="Arial, sans-serif" font-size="26" font-weight="700">Global constrained</text>
+<text x="1136" y="253" fill="white" font-family="Arial, sans-serif" font-size="26" font-weight="700">matching</text>
+<text x="1136" y="301" fill="#DAE7ED" font-family="Arial, sans-serif" font-size="21" font-weight="400">Assign references and pins.</text>
+<text x="1136" y="335" fill="#DAE7ED" font-family="Arial, sans-serif" font-size="21" font-weight="400">Build candidate nets.</text>
+<text x="1136" y="369" fill="#DAE7ED" font-family="Arial, sans-serif" font-size="21" font-weight="400">Flag uncertain connections.</text>
+<path d="M1290 416 V487" fill="none" stroke="#537789" stroke-width="3" marker-end="url(#end)"/>
+<rect x="36" y="488" width="1429" height="58" rx="14" fill="#DDF2ED" stroke="#C4E5DA" stroke-width="2"/>
+<text x="58" y="525" fill="#00796D" font-family="Arial, sans-serif" font-size="18" font-weight="700">05   HUMAN REVIEW</text>
+<text x="312" y="526" fill="#102D43" font-family="Arial, sans-serif" font-size="23" font-weight="700">CircuitRead Markdown   /   JSON   /   offline HTML</text>
+<text x="917" y="526" fill="#102D43" font-family="Arial, sans-serif" font-size="22" font-weight="400">Check each proposed net against the source.</text>
+</svg>

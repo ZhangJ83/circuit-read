@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "circuitread"
+version = "0.13.2"
+description = "Schematic image recognition and the CircuitRead Markdown protocol"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+dependencies = []
+
+[project.optional-dependencies]
+inference = [
+  "torch>=2.5.1", "transformers==5.13.1", "safetensors", "pillow>=10",
+  "numpy>=1.24,<2", "scipy", "scikit-learn", "opencv-python-headless==4.11.0.86",
+  "rapidocr-onnxruntime", "sentencepiece"
+]
+evaluation = ["resvg-py", "orjson"]
+test = ["pytest>=7"]
+
+[project.scripts]
+circuitread = "circuitread_universal.cli:main"
+
+[tool.setuptools]
+packages = ["circuitread_protocol", "circuitread_universal"]
+package-dir = {circuitread_protocol = "protocol", circuitread_universal = "inference/circuitread_universal"}
