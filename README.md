@@ -84,10 +84,10 @@ The code is licensed under [Apache 2.0](LICENSE). See the [model card](MODEL_CAR
   title   = {{CircuitRead} 1.0: Towards Efficient and Universal Circuit Schematic Understanding},
   version = {1.0},
   year    = {2026},
-  url     = {https://github.com/ZhangJ83/circuit-ocr-paddle}
+  url     = {https://github.com/ZhangJ83/circuit-read}
 }
 ```
 
 ## Contact
 
-For questions or bug reports, open a [GitHub issue](https://github.com/ZhangJ83/circuit-ocr-paddle/issues).
+For questions or bug reports, open a [GitHub issue](https://github.com/ZhangJ83/circuit-read/issues).

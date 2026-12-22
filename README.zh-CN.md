@@ -84,10 +84,10 @@ circuitread board.png --geom-routes all --batch 4 --svg --bom --spice --out resu
   title   = {{CircuitRead} 1.0: Towards Efficient and Universal Circuit Schematic Understanding},
   version = {1.0},
   year    = {2026},
-  url     = {https://github.com/ZhangJ83/circuit-ocr-paddle}
+  url     = {https://github.com/ZhangJ83/circuit-read}
 }
 ```
 
 ## 联系方式
 
-如有疑问或发现问题，请通过 [GitHub Issues](https://github.com/ZhangJ83/circuit-ocr-paddle/issues) 反馈。
+如有疑问或发现问题，请通过 [GitHub Issues](https://github.com/ZhangJ83/circuit-read/issues) 反馈。
