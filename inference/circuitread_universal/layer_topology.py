@@ -231,11 +231,22 @@ def layer_wire_paths(
     dot_thr = max(3.0, 3.2 * wire_half_w)
     dot_r = max(3, int(round(2.5 * wire_half_w)) + 1)
     half = max(1, int(round(wire_half_w)) + 1)
+    # Pixel endpoints lie on the integer lattice. A radius of 1.5 pixels
+    # covers exactly the surrounding 3 by 3 neighborhood. Preserve the
+    # original segment iteration order, including first-end priority.
+    endpoint_index = {}
+    for si, (x1, y1, x2, y2) in enumerate(segments):
+        for point in ((x1, y1), (x2, y2)):
+            endpoint_index.setdefault(point, []).append(si)
+
     for cid, pix in sorted(cluster_pixels.items()):
         ny = int(round(sum(p[0] for p in pix) / len(pix)))
         nx = int(round(sum(p[1] for p in pix) / len(pix)))
         incident = []
-        for si, (x1, y1, x2, y2) in enumerate(segments):
+        nearby = {si for py, px in pix for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+                  for si in endpoint_index.get((px + dx, py + dy), ())}
+        for si in sorted(nearby):
+            x1, y1, x2, y2 = segments[si]
             if any(hypot(x1 - px, y1 - py) <= 1.5 for py, px in pix):
                 incident.append((si, (x1, y1)))
             elif any(hypot(x2 - px, y2 - py) <= 1.5 for py, px in pix):
@@ -298,9 +309,28 @@ def layer_wire_paths(
     cross_mask = np.zeros((h, w), dtype=bool)
     for (cx, cy) in crossings:
         cross_mask[max(0, cy - 2):cy + 3, max(0, cx - 2):cx + 3] = True
+    # Bounding-box rejection for both gap tests. Sorting candidate
+    # indices preserves the union order and hence the wire IDs.
+    cells = {}
+    cell = max(16, int(round(2 * scale.char_h)))
+
+    def covering(segment, pad):
+        x, y, u, v = segment
+        for col in range((min(x, u) - pad) // cell, (max(x, u) + pad) // cell + 1):
+            for row in range((min(y, v) - pad) // cell, (max(y, v) + pad) // cell + 1):
+                yield col, row
+
+    for i, seg in enumerate(segments):
+        for key in covering(seg, 0):
+            cells.setdefault(key, []).append(i)
+
+    def neighbors(i, pad):
+        return sorted({j for key in covering(segments[i], pad)
+                       for j in cells.get(key, ()) if j > i})
+
     for i in range(len(segments)):
         x1, y1, x2, y2 = segments[i]
-        for j in range(i + 1, len(segments)):
+        for j in neighbors(i, end_tol):
             if find(i) == find(j):
                 continue
             a1, b1, a2, b2 = segments[j]
@@ -351,7 +381,7 @@ def layer_wire_paths(
         return False
 
     for i in range(len(segments)):
-        for j in range(i + 1, len(segments)):
+        for j in neighbors(i, gap_tol):
             if find(i) == find(j):
                 continue
             if not _collinear_gap_ok(segments[i], segments[j]):

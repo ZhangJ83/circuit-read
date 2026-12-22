@@ -66,20 +66,32 @@ def infer_instances(image, model, device, tile=768, stride=576):
         return [*range(0,end,stride),end]
     win=np.maximum(.03,np.outer(np.hanning(tile),np.hanning(tile))).astype("f")
     import tempfile,os
-    if os.name=="nt":
+    # Large sheets can exceed the process commit budget on Windows. Keep
+    # their backing file, but use RAM on ordinary sheets when available.
+    use_file = os.name == "nt"
+    if use_file and h*w <= 16_000_000:
+        try:
+            import psutil
+            use_file = psutil.virtual_memory().available < 120*h*w + (512 << 20)
+        except ImportError:
+            pass
+    if use_file:
         with tempfile.TemporaryFile() as scratch:
             out=np.memmap(scratch,shape=(10,h,w),dtype=np.float32,mode="w+")
     else:
         out=np.zeros((10,h,w),np.float32)
     mass=np.zeros((h,w),np.float32)
+    # The training-scale forward supplies the final offset channels for
+    # multi-tile inputs. Only accumulate fields that survive that pass.
+    fields = 6 if max(w,h)>tile else 10
     for i in starts(h):
         for j in starts(w):
             s=np.s_[i:i+tile,j:j+tile]
             a,b=im[s].shape[:2]
             patch=np.pad(im[s],((0,tile-a),(0,tile-b),(0,0)),mode="edge")
-            out[:,i:i+a,j:j+b]+=predict(patch)[:,:a,:b]*win[:a,:b]
+            out[:fields,i:i+a,j:j+b]+=predict(patch)[:fields,:a,:b]*win[:a,:b]
             mass[s]+=win[:a,:b]
-    out/=mass
+    out[:fields]/=mass
     if max(w,h)>tile:
         scale=tile/max(w,h)
         small=cv2.resize(im,None,fx=scale,fy=scale,interpolation=cv2.INTER_AREA)

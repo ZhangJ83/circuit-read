@@ -1,108 +1,129 @@
-# Official evaluation
+# CircuitRead v15.5 evaluation
 
-Each cell reports **reference / named-pair / coordinate-pair micro-F1**. A dash marks an unavailable result. The v14 dark, low-saturation and JPEG runs use all 20 development pages. Earlier style probes used four pages, so their scores are not directly comparable. The blank-input check reports flagged cases.
+The v15 column records the v15.5 solver freeze. Model weights and the scoring implementation are unchanged from v14.
 
-| Suite | v10 | v11 | v12 | v13.2 | v14 |
-|---|---|---|---|---|---|
-| dev20_color | 0.7464 / 0.1549 / 0.2814 | 0.7569 / 0.1616 / 0.2888 | 0.7768 / 0.2676 / 0.5111 | 0.8006 / 0.3059 / 0.5222 | 0.8247 / 0.5916 / 0.7237 |
-| dev20_gray | 0.4793 / 0.0159 / 0.0376 | 0.4861 / 0.0154 / 0.0373 | 0.5811 / 0.0329 / 0.0495 | 0.4068 / 0.0487 / 0.1220 | 0.7800 / 0.4212 / 0.5134 |
-| external2 | 0.8169 / 0.1324 / 0.6544 | 0.8169 / 0.1197 / 0.7113 | 0.8169 / 0.2017 / 0.8530 | 0.8169 / 0.2305 / 0.8530 | 0.8169 / 0.2067 / 0.8883 |
-| external2_hue120 | 0.8169 / 0.1064 / 0.7021 | 0.8169 / 0.1100 / 0.7423 | 0.8169 / 0.1780 / 0.7487 | 0.8169 / 0.1780 / 0.7487 | 0.8169 / 0.1583 / 0.7546 |
-| dark_mode | — | — | — | 0.7600 / 0.4662 / 0.6242 | 0.5042 / 0.0316 / 0.0699 |
-| low_sat_30 | — | — | — | 0.7692 / 0.4547 / 0.2282 | 0.7057 / 0.4090 / 0.4299 |
-| jpeg80 | — | — | — | 0.8759 / 0.4977 / 0.7549 | 0.7731 / 0.5104 / 0.6895 |
-| test27_blind | 0.7003 / 0.0945 / 0.3593 | 0.7054 / 0.1041 / 0.3959 | — | 0.7152 / 0.1248 / 0.4490 | 0.7613 / 0.1428 / 0.4756 |
-| empty_guard | — | — | — | 2/2 flagged | 1/1 flagged |
+Each cell gives reference, electrical pair and coordinate pair micro-F1 in percent. A dash means no complete result is available. Earlier style probes used four pages. The v14 style suites used 20.
 
-## SVG fidelity
+|Suite|v10|v11|v12|v13.2|v14|v15|
+|---|---|---|---|---|---|---|
+|dev20_color|74.64 / 15.49 / 28.14|75.69 / 16.16 / 28.88|77.68 / 26.76 / 51.11|80.06 / 30.59 / 52.22|82.47 / 59.16 / 72.37|94.84 / 87.73 / 87.59|
+|dev20_gray|47.93 / 1.59 / 3.76|48.61 / 1.54 / 3.73|58.11 / 3.29 / 4.95|40.68 / 4.87 / 12.20|78.00 / 42.12 / 51.34|93.91 / 80.25 / 81.90|
+|dark_mode|—|—|—|76.00 / 46.62 / 62.42|50.42 / 3.16 / 6.99|94.84 / 87.73 / 87.59|
+|external2|81.69 / 13.24 / 65.44|81.69 / 11.97 / 71.13|81.69 / 20.17 / 85.30|81.69 / 23.05 / 85.30|81.69 / 20.67 / 88.83|82.86 / 53.89 / 100.00|
+|external2_hue120|81.69 / 10.64 / 70.21|81.69 / 11.00 / 74.23|81.69 / 17.80 / 74.87|81.69 / 17.80 / 74.87|81.69 / 15.83 / 75.46|82.86 / 53.89 / 100.00|
+|low_sat_30|—|—|—|76.92 / 45.47 / 22.82|70.57 / 40.90 / 42.99|—|
+|jpeg80|—|—|—|87.59 / 49.77 / 75.49|77.31 / 51.04 / 68.95|—|
+|test27_blind|70.03 / 9.45 / 35.93|70.54 / 10.41 / 39.59|—|71.52 / 12.48 / 44.90|76.13 / 14.28 / 47.56|78.44 / 22.89 / 48.61|
 
-| Suite | Pages | Mean SSIM | Mean PSNR (dB) | Stroke IoU | XML valid | Graph round-trip |
-|---|---:|---:|---:|---:|---:|---:|
-| dev20_color | 20 | 0.8746 | 19.67 | 0.1596 | 100.0% | 100.0% |
-| dev20_gray | 20 | 0.8750 | 20.14 | 0.1898 | 100.0% | 100.0% |
-| external2 | 2 | 0.8841 | 19.85 | 0.1532 | 100.0% | 100.0% |
-| external2_hue120 | 2 | 0.8843 | 19.84 | 0.1559 | 100.0% | 100.0% |
-| dark_mode | 20 | 0.0678 | 0.57 | 0.2469 | 100.0% | 100.0% |
-| low_sat_30 | 20 | 0.8754 | 19.97 | 0.1931 | 100.0% | 100.0% |
-| jpeg80 | 20 | 0.8749 | 19.73 | 0.1685 | 100.0% | 100.0% |
+## Frozen v15.5 results
 
-The comparison uses RGB renderings with a maximum long edge of 1,536 pixels. Stroke IoU compares pixels whose largest channel difference from the median background exceeds 32 intensity levels. The renderer uses a white canvas and monochrome paths, which affects dark and color scores. Blank areas can inflate SSIM. XML checks cover syntax. Graph round-trip checks compare the reference, value and terminal-to-net tuples from the SVG with the predicted document.
+|Suite|Pages|refs|values|pins|networks|pairs|names|coord_endpoints|coord_pairs|Strict exact|Physical exact|
+|---|---|---|---|---|---|---|---|---|---|---|---|
+|dev20_color|20|94.84|87.23|93.43|70.91|87.73|74.94|93.15|87.59|0|1|
+|dev20_gray|20|93.91|83.66|92.22|66.32|80.25|71.58|91.93|81.90|0|1|
+|dark_mode|20|94.84|87.23|93.43|70.91|87.73|74.94|93.15|87.59|0|1|
+|external2|2|82.86|80.00|83.70|34.62|53.89|63.87|100.00|100.00|0|0|
+|external2_hue120|2|82.86|80.00|83.70|34.62|53.89|63.87|100.00|100.00|0|0|
+|test27_blind|27|78.44|69.27|63.08|25.95|22.89|40.46|73.05|48.61|0|0|
 
-## Evaluation scope
+The first eight metrics are micro-F1 percentages. The final two columns count whole pages. A correct named pair requires both reference and pin identities. Coordinate pairs use terminal locations and connectivity.
 
-An initial attempt hit CUDA errors during decoder graph reuse. After scoping each graph to its own batch, all suites ran again from scratch. The H100 runs used uncached inference on the prepared development and external assets. The sealed test used a single local aggregate-only invocation after freeze. Development results informed solver design, including repeated pin rows and rail labels. The external smoke check also exercised the pipeline before freeze. Only the sealed aggregate is independent of this development process. No training examples came from these suites.
+The five-page inverted-canvas check used the same open subset as the baseline. It is reported separately from full-suite scores.
 
-## Electrical metrics
+|Subset|Pages|refs|values|pins|networks|pairs|names|coord_endpoints|coord_pairs|
+|---|---|---|---|---|---|---|---|---|---|
+|Dark check|5|95.33|88.47|94.99|75.00|90.67|76.48|93.59|87.30|
 
-The first eight scores are micro-F1. Exact columns count pages. The historical v12 sealed aggregate is unavailable.
+The empty input produced zero terminals and an explicit review flag.
 
+The single sealed aggregate contains 27 pages and 0 page errors. All official predictions were recomputed. Open pages informed development.
+
+## Historical results by suite
 
 ### dev20_color
 
-| Release | Pages | Refs | Values | Pins | Networks | Pairs | Names | Coord. endpoints | Coord. pairs | Physical exact | Strict exact |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| v10 | 20 | 0.7464 | 0.6773 | 0.4501 | 0.0684 | 0.1549 | 0.0945 | 0.5611 | 0.2814 | 0 | 0 |
-| v11 | 20 | 0.7569 | 0.6931 | 0.4522 | 0.0705 | 0.1616 | 0.1360 | 0.5661 | 0.2888 | 0 | 0 |
-| v12 | 20 | 0.7768 | 0.6959 | 0.5162 | 0.1020 | 0.2676 | 0.1563 | 0.6437 | 0.5111 | 0 | 0 |
-| v13.2 | 20 | 0.8006 | 0.7195 | 0.5680 | 0.1439 | 0.3059 | 0.1633 | 0.6784 | 0.5222 | 0 | 0 |
-| v14 | 20 | 0.8247 | 0.7541 | 0.7403 | 0.4561 | 0.5916 | 0.2845 | 0.8002 | 0.7237 | 0 | 0 |
+|Version|Pages|refs|values|pins|networks|pairs|names|coord_endpoints|coord_pairs|
+|---|---|---|---|---|---|---|---|---|---|
+|v10|20|74.64|67.73|45.01|6.84|15.49|9.45|56.11|28.14|
+|v11|20|75.69|69.31|45.22|7.05|16.16|13.60|56.61|28.88|
+|v12|20|77.68|69.59|51.62|10.20|26.76|15.63|64.37|51.11|
+|v13.2|20|80.06|71.95|56.80|14.39|30.59|16.33|67.84|52.22|
+|v14|20|82.47|75.41|74.03|45.61|59.16|28.45|80.02|72.37|
+|v15|20|94.84|87.23|93.43|70.91|87.73|74.94|93.15|87.59|
 
 ### dev20_gray
 
-| Release | Pages | Refs | Values | Pins | Networks | Pairs | Names | Coord. endpoints | Coord. pairs | Physical exact | Strict exact |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| v10 | 20 | 0.4793 | 0.4095 | 0.2436 | 0.0331 | 0.0159 | 0.0659 | 0.3436 | 0.0376 | 0 | 0 |
-| v11 | 20 | 0.4861 | 0.4026 | 0.2471 | 0.0370 | 0.0154 | 0.0557 | 0.3473 | 0.0373 | 0 | 0 |
-| v12 | 20 | 0.5811 | 0.4891 | 0.3338 | 0.0300 | 0.0329 | 0.0600 | 0.4084 | 0.0495 | 0 | 0 |
-| v13.2 | 20 | 0.4068 | 0.3441 | 0.1716 | 0.0289 | 0.0487 | 0.0580 | 0.2217 | 0.1220 | 0 | 0 |
-| v14 | 20 | 0.7800 | 0.7000 | 0.6947 | 0.3802 | 0.4212 | 0.2332 | 0.7240 | 0.5134 | 0 | 0 |
-
-### external2
-
-| Release | Pages | Refs | Values | Pins | Networks | Pairs | Names | Coord. endpoints | Coord. pairs | Physical exact | Strict exact |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| v10 | 2 | 0.8169 | 0.7324 | 0.6531 | 0.0750 | 0.1324 | 0.2444 | 0.9167 | 0.6544 | 0 | 0 |
-| v11 | 2 | 0.8169 | 0.7324 | 0.6531 | 0.0769 | 0.1197 | 0.3061 | 0.9167 | 0.7113 | 0 | 0 |
-| v12 | 2 | 0.8169 | 0.7606 | 0.7283 | 0.1429 | 0.2017 | 0.2917 | 0.9778 | 0.8530 | 0 | 0 |
-| v13.2 | 2 | 0.8169 | 0.7606 | 0.7609 | 0.1429 | 0.2305 | 0.3542 | 0.9778 | 0.8530 | 0 | 0 |
-| v14 | 2 | 0.8169 | 0.7324 | 0.7609 | 0.1481 | 0.2067 | 0.3208 | 0.9778 | 0.8883 | 0 | 0 |
-
-### external2_hue120
-
-| Release | Pages | Refs | Values | Pins | Networks | Pairs | Names | Coord. endpoints | Coord. pairs | Physical exact | Strict exact |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| v10 | 2 | 0.8169 | 0.7324 | 0.6526 | 0.0822 | 0.1064 | 0.1915 | 0.9247 | 0.7021 | 0 | 0 |
-| v11 | 2 | 0.8169 | 0.7324 | 0.6526 | 0.0845 | 0.1100 | 0.2745 | 0.9247 | 0.7423 | 0 | 0 |
-| v12 | 2 | 0.8169 | 0.7606 | 0.7222 | 0.1538 | 0.1780 | 0.2342 | 0.9545 | 0.7487 | 0 | 0 |
-| v13.2 | 2 | 0.8169 | 0.7606 | 0.7222 | 0.1538 | 0.1780 | 0.2342 | 0.9545 | 0.7487 | 0 | 0 |
-| v14 | 2 | 0.8169 | 0.7324 | 0.7333 | 0.1509 | 0.1583 | 0.1802 | 0.9545 | 0.7546 | 0 | 0 |
+|Version|Pages|refs|values|pins|networks|pairs|names|coord_endpoints|coord_pairs|
+|---|---|---|---|---|---|---|---|---|---|
+|v10|20|47.93|40.95|24.36|3.31|1.59|6.59|34.36|3.76|
+|v11|20|48.61|40.26|24.71|3.70|1.54|5.57|34.73|3.73|
+|v12|20|58.11|48.91|33.38|3.00|3.29|6.00|40.84|4.95|
+|v13.2|20|40.68|34.41|17.16|2.89|4.87|5.80|22.17|12.20|
+|v14|20|78.00|70.00|69.47|38.02|42.12|23.32|72.40|51.34|
+|v15|20|93.91|83.66|92.22|66.32|80.25|71.58|91.93|81.90|
 
 ### dark_mode
 
-| Release | Pages | Refs | Values | Pins | Networks | Pairs | Names | Coord. endpoints | Coord. pairs | Physical exact | Strict exact |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| v13.2 | 4 | 0.7600 | 0.7200 | 0.5592 | 0.1912 | 0.4662 | 0.3786 | 0.6196 | 0.6242 | — | — |
-| v14 | 20 | 0.5042 | 0.4185 | 0.4076 | 0.1613 | 0.0316 | 0.0632 | 0.4096 | 0.0699 | 0 | 0 |
+|Version|Pages|refs|values|pins|networks|pairs|names|coord_endpoints|coord_pairs|
+|---|---|---|---|---|---|---|---|---|---|
+|v10|—|—|—|—|—|—|—|—|—|
+|v11|—|—|—|—|—|—|—|—|—|
+|v12|—|—|—|—|—|—|—|—|—|
+|v13.2|4|76.00|72.00|55.92|19.12|46.62|37.86|61.96|62.42|
+|v14|20|50.42|41.85|40.76|16.13|3.16|6.32|40.96|6.99|
+|v15|20|94.84|87.23|93.43|70.91|87.73|74.94|93.15|87.59|
+
+### external2
+
+|Version|Pages|refs|values|pins|networks|pairs|names|coord_endpoints|coord_pairs|
+|---|---|---|---|---|---|---|---|---|---|
+|v10|2|81.69|73.24|65.31|7.50|13.24|24.44|91.67|65.44|
+|v11|2|81.69|73.24|65.31|7.69|11.97|30.61|91.67|71.13|
+|v12|2|81.69|76.06|72.83|14.29|20.17|29.17|97.78|85.30|
+|v13.2|2|81.69|76.06|76.09|14.29|23.05|35.42|97.78|85.30|
+|v14|2|81.69|73.24|76.09|14.81|20.67|32.08|97.78|88.83|
+|v15|2|82.86|80.00|83.70|34.62|53.89|63.87|100.00|100.00|
+
+### external2_hue120
+
+|Version|Pages|refs|values|pins|networks|pairs|names|coord_endpoints|coord_pairs|
+|---|---|---|---|---|---|---|---|---|---|
+|v10|2|81.69|73.24|65.26|8.22|10.64|19.15|92.47|70.21|
+|v11|2|81.69|73.24|65.26|8.45|11.00|27.45|92.47|74.23|
+|v12|2|81.69|76.06|72.22|15.38|17.80|23.42|95.45|74.87|
+|v13.2|2|81.69|76.06|72.22|15.38|17.80|23.42|95.45|74.87|
+|v14|2|81.69|73.24|73.33|15.09|15.83|18.02|95.45|75.46|
+|v15|2|82.86|80.00|83.70|34.62|53.89|63.87|100.00|100.00|
 
 ### low_sat_30
 
-| Release | Pages | Refs | Values | Pins | Networks | Pairs | Names | Coord. endpoints | Coord. pairs | Physical exact | Strict exact |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| v13.2 | 4 | 0.7692 | 0.7077 | 0.5731 | 0.1239 | 0.4547 | 0.2723 | 0.3668 | 0.2282 | — | — |
-| v14 | 20 | 0.7057 | 0.6131 | 0.6698 | 0.4189 | 0.4090 | 0.2628 | 0.6515 | 0.4299 | 0 | 0 |
+|Version|Pages|refs|values|pins|networks|pairs|names|coord_endpoints|coord_pairs|
+|---|---|---|---|---|---|---|---|---|---|
+|v10|—|—|—|—|—|—|—|—|—|
+|v11|—|—|—|—|—|—|—|—|—|
+|v12|—|—|—|—|—|—|—|—|—|
+|v13.2|4|76.92|70.77|57.31|12.39|45.47|27.23|36.68|22.82|
+|v14|20|70.57|61.31|66.98|41.89|40.90|26.28|65.15|42.99|
+|v15|—|—|—|—|—|—|—|—|—|
 
 ### jpeg80
 
-| Release | Pages | Refs | Values | Pins | Networks | Pairs | Names | Coord. endpoints | Coord. pairs | Physical exact | Strict exact |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| v13.2 | 4 | 0.8759 | 0.8759 | 0.6873 | 0.3214 | 0.4977 | 0.2245 | 0.7549 | 0.7549 | — | — |
-| v14 | 20 | 0.7731 | 0.6975 | 0.6856 | 0.4039 | 0.5104 | 0.2496 | 0.7417 | 0.6895 | 0 | 0 |
+|Version|Pages|refs|values|pins|networks|pairs|names|coord_endpoints|coord_pairs|
+|---|---|---|---|---|---|---|---|---|---|
+|v10|—|—|—|—|—|—|—|—|—|
+|v11|—|—|—|—|—|—|—|—|—|
+|v12|—|—|—|—|—|—|—|—|—|
+|v13.2|4|87.59|87.59|68.73|32.14|49.77|22.45|75.49|75.49|
+|v14|20|77.31|69.75|68.56|40.39|51.04|24.96|74.17|68.95|
+|v15|—|—|—|—|—|—|—|—|—|
 
 ### test27_blind
 
-| Release | Pages | Refs | Values | Pins | Networks | Pairs | Names | Coord. endpoints | Coord. pairs | Physical exact | Strict exact |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| v10 | 27 | 0.7003 | 0.6098 | 0.4434 | 0.1392 | 0.0945 | 0.2346 | 0.6572 | 0.3593 | 0 | 0 |
-| v11 | 27 | 0.7054 | 0.6124 | 0.4369 | 0.1481 | 0.1041 | 0.2392 | 0.6454 | 0.3959 | 0 | 0 |
-| v13.2 | 27 | 0.7152 | 0.6154 | 0.4863 | 0.1204 | 0.1248 | 0.2701 | 0.6812 | 0.4490 | 0 | 0 |
-| v14 | 27 | 0.7613 | 0.6903 | 0.5436 | 0.1178 | 0.1428 | 0.2892 | 0.6875 | 0.4756 | 0 | 0 |
+|Version|Pages|refs|values|pins|networks|pairs|names|coord_endpoints|coord_pairs|
+|---|---|---|---|---|---|---|---|---|---|
+|v10|27|70.03|60.98|44.34|13.92|9.45|23.46|65.72|35.93|
+|v11|27|70.54|61.24|43.69|14.81|10.41|23.92|64.54|39.59|
+|v12|—|—|—|—|—|—|—|—|—|
+|v13.2|27|71.52|61.54|48.63|12.04|12.48|27.01|68.12|44.90|
+|v14|27|76.13|69.03|54.36|11.78|14.28|28.92|68.75|47.56|
+|v15|27|78.44|69.27|63.08|25.95|22.89|40.46|73.05|48.61|

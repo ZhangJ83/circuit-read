@@ -25,7 +25,7 @@ from monochrome_front import PageScale, body_edge_side
 
 REF_RE = re.compile(r"([A-Za-z]{1,6})([0-9]{1,5})([A-Za-z]?)")
 SUPPLY_RE = re.compile(
-    r"^(?:[+-]?\d+(?:[.,]\d+)?V\d*[+-]?|[+-]?\d+V\d+|"
+    r"^(?:[+-]?(?:\d+(?:[.,]\d+)?V\d*|V(?:CC|DD|SS|EE|DC|AC|BAT|IN|OUT))[A-Za-z0-9_+-]*|[+-]?\d+(?:[.,]\d+)?V\d*[+-]?|[+-]?\d+V\d+|"
     r"(?:[ADP]?GND|GND[A-Z0-9_+-]*|V(?:CC|DD|SS|EE|BAT|BUS|PP|REF|IN|OUT|SYS|REG))[A-Za-z0-9_.+-]*)$",
     re.IGNORECASE,
 )
@@ -142,7 +142,7 @@ def body_pin_ok(txt: str | None) -> bool:
     if txt in BODY_PIN_LETTERS:
         return True
     if re.fullmatch(r"[0-9]{1,3}", txt):
-        return 1 <= int(txt) <= 256
+        return txt == "0" or 1 <= int(txt) <= 256
     if re.fullmatch(r"[A-Z][0-9]{1,2}", txt):
         return not NET_DESIGNATOR_RE.fullmatch(txt)
     return False
@@ -264,26 +264,42 @@ def _framed_overbar_real(frame: list[int], box: list[int], rotated: bool,
     wrapper from that border; a real active-low label has a separate ink bar between
     the frame border and the glyph tops. Measured in the reading frame.
     """
+    x, y, u, v = box
+    left, top, right, bottom = frame
     if rotated:
-        plane = np.rot90(ink.astype(np.uint8), -1)
-        H = ink.shape[0]
-        fy0 = H - 1 - frame[3]
-        ty0 = H - 1 - box[3]
-        tx0, tx1 = box[0], box[2]
+        # The original left edge becomes the top in a clockwise crop.
+        band = ink[max(0, y):v, max(0, left):right].T
+        offset = x - left
     else:
-        plane = ink.astype(np.uint8)
-        fy0 = frame[1]
-        ty0 = box[1]
-        tx0, tx1 = box[0], box[2]
-    y_lo = fy0 + max(2, int(round(0.6 * scale.stroke_w))) + 1
-    y_hi = ty0 - 1
-    x0, x1 = max(0, tx0), min(plane.shape[1], tx1)
-    if y_hi <= y_lo or (x1 - x0) < int(round(1.2 * scale.char_h)):
+        band = ink[max(0, top):bottom, max(0, x):u]
+        offset = y - top
+    if band.shape[1] < 1.2 * scale.char_h or offset < 1:
         return False
-    strip = plane[y_lo:y_hi, x0:x1]
-    if not strip.size:
+    # The OCR box can include the bar itself. Require two independent
+    # horizontal runs separated by a blank scan line inside the frame.
+    profile = band[:offset + round(.2 * scale.char_h)].mean(1)
+    bars = np.flatnonzero(profile > .84)
+    if len(bars) < 2 or bars[-1] < .15 * scale.char_h:
         return False
-    return float(strip.mean(axis=1).max()) >= 0.6
+    return bool(np.min(profile[bars[0]:bars[-1]]) < .15)
+
+
+def _recover_overbars(entries, ink, scale):
+    supported = set()
+    for item in entries:
+        text = item.get("text") or ""
+        if not item.get("valid_json") or item["group"] is None:
+            continue
+        if text.startswith("~{") and text.endswith("}"):
+            text = text[2:-1]
+        if any(c.isalpha() for c in text) and _framed_overbar_real(
+                item["frame"], item["box"], item.get("rotated", False), ink, scale):
+            supported.add((item["group"], text))
+    for item in entries:
+        text = item.get("text")
+        if (item["group"], text) in supported:
+            item["text"] = f"~{{{text}}}"
+
 
 
 def _detect_body_stems(
@@ -1045,6 +1061,7 @@ def _geometry_better(base, alt, fused):
 def discover_and_read(image, front, adapter, batch_size=16, ocr_adapter=None,
                       region_check=True, gray_fallback=None, _allow_multiscale=True,
                       *, geom_provider=None):
+    image = front.get("_normalized_canvas", image)
     provider = geom_provider or front.get("geom_provider")
     evidence = front.pop("_page_geometry", None)
     audit = {}
@@ -1062,6 +1079,36 @@ def discover_and_read(image, front, adapter, batch_size=16, ocr_adapter=None,
             return _read_once(image, regular, *args, None, False)
     # Compare on the original raster. Retain all legacy retries on rejection.
     base = _read_once(image, front, *args, None, False, audit, geometry_only=True)
+    count = sum(len(b["stems"]) for b in base[0])+sum(len(p["terminals"]) for p in base[1])
+    # Outline-free contacts can be absent in a color decomposition or
+    # shattered into high-degree fragments in the monochrome route.
+    clusters = base[1]
+    shattered = (not fused and len(clusters) >= 4
+                 and len(clusters) >= 2 * len(base[0])
+                 and sum(len(d["terminals"]) for d in clusters) > 3.2 * len(clusters))
+    if (count < 4 or shattered) and len(front["text_boxes"]) >= 4:
+        from banks import inline_headers
+        headers = inline_headers(front)
+        if headers is not None and (not shattered or
+                sum(len(b["stems"]) for b in headers["terminal_rows"]) >= .2 * count):
+            result = _read_once(image, headers, *args, None, False)
+            names = {c["ref"] for c in result["components"] if REF_RE.fullmatch(c["ref"])}
+            pins = [t for t in result["terminals"] if t["pin"].isdecimal()]
+            enough_names = len(names) >= max(2, .5 * len(headers["terminal_rows"]))
+            if enough_names and len(pins) >= .7 * len(result["terminals"]):
+                return result
+    fragmented = (not fused and len(base[1])>4*max(1,len(base[0]))
+                  and max((len(b["stems"]) for b in base[0]),default=0)>25)
+    if len(front["text_boxes"]) >= 80 and (count < .16*len(front["text_boxes"]) or fragmented):
+        from dense_leads import recover, tip_votes
+        if not fused and getattr(provider, "instances", None) is None:
+            evidence = provider(image)
+        dense = recover(front, tip_votes(front))
+        if dense is not None:
+            result = _read_once(image,dense,*args,None,False)
+            named = {c["ref"] for c in result["components"] if REF_RE.fullmatch(c["ref"])}
+            if len(named) >= 2 and (fragmented or len(result["terminals"]) > 1.6*count):
+                return result
     if not fused or audit.get("fused"):
         candidate = geometry_candidate(image, front, provider, evidence)
         del evidence
@@ -1179,7 +1226,7 @@ def _read_once(
     # windows on unresolved, electrically isolated mega-bodies.
     n_dev = len(body_records) + len(discrete_parts)
     max_stems = max((len(b["stems"]) for b in body_records), default=0)
-    fused_web = (not front.get("regular_banks") and n_dev <= 6 and max_stems >= 30 and len(front["text_boxes"]) >= 40
+    fused_web = (not front.get("dense_leads") and not front.get("regular_banks") and n_dev <= 6 and max_stems >= 30 and len(front["text_boxes"]) >= 40
                  and len(discrete_parts) <= 1)
     # Collect all OCR crops in one unified batch (text boxes + framed labels + body pin numbers)
     ocr_crops: list[Image.Image] = []
@@ -1193,7 +1240,13 @@ def _read_once(
     framed_entries = [dict(fl, text=None, valid_json=False) for fl in front["framed_labels"]]
     framed_entries += [dict(fl, text=None, valid_json=False) for fl in extra_framed]
     for idx, fl in enumerate(framed_entries):
-        ocr_crops.append(crop_box(image, fl["box"], fl["rotated"]))
+        if fl.get("direct"):
+            crop = image.crop(fl["box"])
+            if fl["rotated"]:
+                crop = crop.transpose(Image.Transpose.ROTATE_270)
+            ocr_crops.append(crop)
+        else:
+            ocr_crops.append(crop_box(image, fl["box"], fl["rotated"]))
         ocr_targets.append(("framed", idx, -1))
 
     for bi, body in enumerate(body_records):
@@ -1294,6 +1347,10 @@ def _read_once(
                     stem["pin_valid"] = True
         # Repair supported outliers on uniform edges before assigning duplicate suffixes.
         _infer_sequential_pins(body["stems"], body["box"], scale)
+        if front.get("dense_leads"):
+            for t in body["stems"]:
+                if re.fullmatch(r"[1-9]\d{0,3}", t.get("pin_text") or ""):
+                    t["sequence_verified"] = True
         if front.get("regular_banks"):
             from banks import sequence
             sequence(body["stems"],strong_ink)
@@ -1321,7 +1378,7 @@ def _read_once(
             for a in opts[0]:
                 for b in opts[1]:
                     if a and b and a != b and a in DISCRETE_PIN_CANON and b in DISCRETE_PIN_CANON:
-                        cost = (abs(int(a) - 1) + abs(int(b) - 2)) if (a.isdigit() and b.isdigit()) else 0
+                        cost = (abs(int(a) - 1) + abs(int(b) - 2)) if (a.isdecimal() and b.isdecimal()) else 0
                         if best is None or cost < best[0]:
                             best = (cost, a, b)
             texts = [best[1], best[2]] if best is not None else [None, None]
@@ -1343,6 +1400,8 @@ def _read_once(
             for rank, k in enumerate(order):
                 terms[k]["pin"] = str(rank + 1)
                 terms[k]["role"] = "inferred_order"
+
+    _recover_overbars(framed_entries, front["soft_ink"], scale)
 
     # Reserve net-label text before Ref/Value assignment: overbars, hierarchical '/'
     # prefixes, and tokens anchored at wire tips / attachment peaks away from any body
@@ -1421,6 +1480,10 @@ def _read_once(
                 ti=min(candidates)[1]
                 reserved_label_idx.add(ti)
                 st["rail_label"]=text_entries[ti]["text"]
+        from banks import connected_rows, rail_captions
+        rail_captions(reader,image,supply_tips,text_entries,scale.char_h,batch_size,SUPPLY_RE)
+        connected_rows(front,body_records,supply_tips)
+
     # Partition text boxes into candidate References, Supplies, and Values/Labels
     ref_boxes: list[dict[str, Any]] = []
     other_boxes: list[dict[str, Any]] = []
@@ -1503,6 +1566,7 @@ def _read_once(
     from instance_solver import predictions, assign_owners, repair
     instances = predictions(front)
     assign_owners(all_parts, instances, scale.char_h)
+    from identity import caption_penalty
     # Global Hungarian assignment: Ref text boxes -> Component geometries
     max_assign_dist = max(120.0, 9.0 * scale.char_h)
     n_parts = len(all_parts)
@@ -1564,6 +1628,12 @@ def _read_once(
                         # box_distance is already the minimum external boundary gap.
                         if x <= cx <= u or y <= cy <= v:
                             d -= .65 * scale.char_h
+                    if front.get("dense_leads") and rtb.get("rotated"):
+                        # Prefer a designator oriented like the other header captions.
+                        normal = sum(not t.get("rotated") for t in ref_boxes)
+                        if normal>=3 and normal>.65*len(ref_boxes):
+                            d+=2.5*scale.char_h
+                    d+=caption_penalty(part, rtb, text_entries, scale.char_h)
                     cost[pi, ri] = d + prefix_pen + occ + .5 * scale.char_h * (not rtb.get("valid_json", True))
         r_ind, c_ind = linear_sum_assignment(cost)
         for pi, ri in zip(r_ind, c_ind, strict=True):
@@ -1629,7 +1699,10 @@ def _read_once(
 
     # Joint component_value region read cross-checks [Ref, Value] per component candidate
     region_pairs: dict[int, tuple[str, str]] = {}
-    if region_check and all_parts:
+    if region_check and front.get("dense_leads"):
+        from dense_leads import read_captions
+        region_pairs = read_captions(reader,image,gray,scale.char_h,assigned_ref_idx,ref_boxes,batch_size)
+    if region_check and all_parts and not front.get("dense_leads"):
         items: list[tuple[Image.Image, list[int], int]] = []
         metas: list[int] = []
         pad = max(36, int(0.024 * image.width))
@@ -1656,6 +1729,11 @@ def _read_once(
                 region_pairs[pi] = (res["pair"][0], res["pair"][1])
 
     if region_check and all_parts and reader.meta.get("model_name")=="CircuitRead-1.4-Mix":
+        from identity import clean_contacts, pin_progressions, verify_stems
+        clean_contacts(all_parts, scale.char_h)
+        pin_progressions(all_parts, scale.char_h)
+        verify_stems(reader, image, all_parts, scale.char_h, batch_size)
+        pin_progressions(all_parts, scale.char_h)
         from instance_solver import reread_context
         reread_context(reader,image,all_parts,region_pairs,assigned_ref_idx,ref_boxes,scale.char_h,body_pin_ok,REF_RE)
     # Build final component & terminal records
@@ -1690,6 +1768,10 @@ def _read_once(
         else:
             ref_plan[pi] = {"ref": None, "src": 3, "extra": [], "orig": None}
 
+    if region_check and len(all_parts)>=4:
+        from identity import align_reference_rows
+        align_reference_rows(reader,image,all_parts,ref_boxes,ref_plan,region_pairs,scale.char_h,batch_size)
+
     # Stage 2: global _DUP resolution. A collision keeps the strongest evidence
     # (direct token assignment > region repair > region rescue). A loser whose collision
     # was manufactured by a region repair reverts to its OWN originally-assigned token;
@@ -1702,7 +1784,10 @@ def _read_once(
     for ref_raw, pis in by_ref_plan.items():
         if len(pis) <= 1:
             continue
-        pis.sort(key=lambda pi: (ref_plan[pi]["src"], pi))
+        # A second, independent region read breaks ties between two
+        # direct reads (e.g. a stem misread as a rotated designator).
+        pis.sort(key=lambda pi: (ref_plan[pi]["src"],
+                                 region_pairs.get(pi, (None,))[0] != ref_raw, pi))
         for pi in pis[1:]:
             pl = ref_plan[pi]
             orig = pl["orig"]
@@ -1711,7 +1796,10 @@ def _read_once(
                 pl["extra"] = [e for e in pl["extra"] if e != "region_repaired_ref"]
                 claimed_refs.add(orig)
 
-    final_refs: Counter[str] = Counter()
+    # Preserve the winner chosen above even when the weaker proposal
+    # happens to precede the printed reference in scan order.
+    preferred = {ref: indices[0] for ref, indices in by_ref_plan.items()}
+    suffixes = Counter()
     for pi, part in enumerate(all_parts):
         flags: list[str] = []
         rp = region_pairs.get(pi)
@@ -1726,9 +1814,9 @@ def _read_once(
         flags.extend(pl["extra"])
         if pl["ref"]:
             ref = pl["ref"]
-            final_refs[ref] += 1
-            if final_refs[ref] > 1:
-                ref = f"{ref}_DUP{final_refs[ref]}"
+            if preferred.get(ref, pi) != pi:
+                suffixes[ref] += 1
+                ref = f"{ref}_DUP{1 + suffixes[ref]}"
                 flags.append("duplicate_ref")
             status = "dnp" if part["dnp"] else "ok"
         else:
@@ -1772,8 +1860,14 @@ def _read_once(
             counts: Counter[str] = Counter()
             # Wire-connected stems ALWAYS claim the plain pin number before unconnected
             # phantom/dangling stems on the same body (preserving original order within each
-            # tier). Non-destructive: unique pins and all-connected stems are untouched.
-            for row in sorted(rows, key=lambda r: (r["stem"].get("wire_group") is None, r["si"])):
+            # tier after preferring exterior, sequence-supported contacts).
+            def pin_rank(row):
+                stem = row["stem"]
+                interior = core[0] < row["sx"] < core[2] and core[1] < row["sy"] < core[3]
+                return (stem.get("wire_group") is None, interior,
+                        not stem.get("sequence_verified"), row["si"])
+
+            for row in sorted(rows, key=pin_rank):
                 base = row["pin_id"]
                 counts[base] += 1
                 if counts[base] > 1:
@@ -1820,6 +1914,31 @@ def _read_once(
                 "target": ref,
                 "detail": f"Auto-detected {part['category']} ({status}) value='{value}'",
             })
+
+    from identity import orient_discretes, split_arrays, join_fragments
+    join_fragments(components,terminals,text_entries,scale.char_h,used_text_indices, reader, image, batch_size)
+    from repeated_evidence import recover_rows, reconcile_frames, read_collapsed
+    from repeated_evidence import reconcile_duplicates, reject_internal_marks
+    reject_internal_marks(wires, components, terminals, review_flags, scale.char_h)
+    reconcile_duplicates(gray, components, terminals, review_flags, scale.char_h)
+    recover_rows(gray, components, terminals, wires, scale.char_h)
+    read_collapsed(reader, image, components, terminals, wires, scale.char_h, batch_size)
+    reconcile_frames(framed_entries, text_entries, scale.char_h, net_name_ok)
+    orient_discretes(gray,components,terminals)
+    split_arrays(components,terminals,text_entries,scale.char_h,reader,image,batch_size)
+    if not front.get("dense_leads"):
+        from passive_recovery import recover_plates
+        recover_plates(gray,scale,components,terminals,text_entries,wires,supply_tips,used_text_indices)
+
+    if not front.get("dense_leads") and not front.get("terminal_rows"):
+        from orphan_parts import recover
+        recover(front, dict(components=components, terminals=terminals, all_texts=text_entries,
+                            supply_tips=supply_tips, used_text_indices=used_text_indices,
+                            review_flags=review_flags), reader, image, batch_size)
+
+    from repeated_evidence import complete_value_tokens
+    complete_value_tokens(dict(components=components, terminals=terminals, all_texts=text_entries,
+                               used_text_indices=used_text_indices), scale.char_h)
 
     # Collect remaining unused text boxes as candidate local/power net labels
     label_candidates = [

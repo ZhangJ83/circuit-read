@@ -1,5 +1,7 @@
 # Image inference
 
+**v15 inference.** The weight bundle is unchanged. See [export notes](../docs/EXPORTS.md) for the optional circuit netlist and bill of materials.
+
 Install with `python -m pip install ".[inference]"` from the repository root. Use a PyTorch build appropriate for your machine. Cloud inference used Python 3.10, PyTorch 2.14.1, Transformers 5.13.1, OpenCV contrib and RapidOCR. The sealed evaluator used the local GPU. Hardware and library differences can affect recognition.
 
 ## Trusted local layout

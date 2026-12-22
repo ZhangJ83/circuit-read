@@ -1,5 +1,7 @@
 # From pixels to candidate nets
 
+**v15 changes.** The reader canonicalizes canvas polarity before detection, uses joint component reads for ambiguous evidence, checks aligned terminal and designator rows, and links repeated labels across wire segments. Low-yield layouts can invoke an offset-guided lead recovery pass. The [evaluation](BENCHMARKS.md) separates changes to the solver from the existing training results.
+
 ![Architecture](../figures/architecture.svg)
 
 ## Two sources of geometry

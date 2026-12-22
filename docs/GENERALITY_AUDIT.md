@@ -1,6 +1,6 @@
 # Generality audit
 
-The [v14 freeze](../FREEZE_HASHES_V14.txt) covers the inference package, geometry weights and VLM release metadata. The evaluator and electrical verifier remain unchanged. Static lint checks fixed-color rules, identifiers and symbol-library dependencies. The pipeline relies on learned channels, image-specific clustering, geometry and OCR. No benchmark identifier selects a solver path.
+The [v15 freeze](../FREEZE_HASHES_V15.txt) covers the inference package, geometry digest and VLM release metadata. The evaluator and electrical verifier remain unchanged. Static lint checks fixed-color rules, identifiers and symbol-library dependencies. The pipeline relies on learned channels, image-specific clustering, geometry and OCR. No benchmark identifier selects a solver path.
 
 The memory regression covers 744 synthetic entities. Real hue tests compare layer masks on eight development pages under three rotations. The geometry split includes train-only threshold calibration and held-out source validation. These checks do not guarantee generalization to every editor or scan.
 

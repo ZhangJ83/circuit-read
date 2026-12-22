@@ -52,11 +52,33 @@ def assemble_circuit(
     scale: PageScale = front["scale"]
     wires = front["wires"]
     provider = front.get("geom_provider")
-    if provider is not None and hasattr(provider,"instances"):
-        provider.instances = None
     components = discovered["components"]
     terminals = discovered["terminals"]
+    from rail_solver import bridge_occlusions, link_labels
+    from repeated_evidence import split_short, fill_rows, complete_single_side
+    complete_single_side(front, discovered)
+    fill_rows(front, discovered)
+    from rail_contacts import recover_contacts
+    recover_contacts(front, discovered)
+    split_short(front, discovered)
+    links = bridge_occlusions(front, terminals, components)
+    from stub_links import continuous_links, consolidate
+    clusters = consolidate(continuous_links(front, terminals, components), terminals)
+    if provider is not None and hasattr(provider,"instances"):
+        provider.instances = None
     comp_refs = {c["ref"] for c in components}
+    comp_values = {c.get("value") for c in components if c.get("value")}
+    framed_names = defaultdict(set)
+
+    rail_counts = Counter(t["text"] for t in discovered.get("all_texts",[])
+                          if t.get("text") and SUPPLY_RE.fullmatch(t["text"])
+                          and t.get("idx") not in discovered.get("used_text_indices",set()))
+
+    def eligible_label(name):
+        if not name or name in comp_refs or (name in comp_values and rail_counts[name]<2):
+            return False
+        return net_name_ok(name)
+
     review_flags = list(discovered["review_flags"])
 
     attach_tol = max(10.0, 0.75 * scale.char_h)
@@ -78,12 +100,20 @@ def assemble_circuit(
     ground_groups: set[int] = set()
     used_label_ids: set[int] = set(discovered.get("used_text_indices", set()))
 
+    # A repeated enclosed caption is independent evidence even when
+    # another instance of its text was misread as a designator.
+    repeated_frames = Counter(fl.get("text") for fl in discovered["framed_labels"]
+                              if fl.get("valid_json") and fl.get("group") is not None)
     # (a) Framed labels -> global/hierarchical
     for fl in discovered["framed_labels"]:
         txt = fl.get("text")
         grp = fl.get("group")
         bare = txt[2:-1] if txt and txt.startswith("~{") and txt.endswith("}") else txt
-        if txt and grp is not None and len(bare) >= 2 and not bare.isdigit():
+        if (grp is not None and txt and len(bare) >= 2 and not bare.isdigit()
+                and (eligible_label(txt) or (repeated_frames[txt] >= 2 and net_name_ok(txt)
+                     and txt not in comp_values))):
+            if fl.get("valid_json"):
+                framed_names[grp].add(txt)
             group_labels[grp].add(txt)
             label_scopes[txt] = "global"
 
@@ -92,6 +122,7 @@ def assemble_circuit(
     # regex filter: any printed power label (GND, +3V3, VBAT, PWR_IN, AGND, ...) binds.
     label_pool = [tb for tb in discovered.get("all_texts", [])
                   if tb.get("text") and tb.get("idx") not in used_label_ids]
+    corroborated_returns = {}
     for st in discovered["supply_tips"]:
         sx, sy = st["x"], st["y"]
         dx, dy = st["dir"]
@@ -103,7 +134,7 @@ def assemble_circuit(
             if sb.get("idx") in used_label_ids:
                 continue
             txt = sb["text"]
-            if len(txt) > 24 or not net_name_ok(txt):
+            if len(txt) > 24 or not eligible_label(txt):
                 continue
             cx, cy = box_center(sb["box"])
             along = (cx - sx) * dx + (cy - sy) * dy
@@ -128,6 +159,11 @@ def assemble_circuit(
             group_labels[st["group"]].add(st["symbol_net"])
             label_scopes.setdefault(st["symbol_net"], "power")
             ground_groups.add(st["group"])
+            # An independently printed return caption at the symbol
+            # outweighs a component rating floating above the same rail.
+            if any(t["text"]==st["symbol_net"] and
+                   box_distance(t["box"],sbox)<.9*scale.char_h for t in label_pool):
+                corroborated_returns[st["group"]]=st["symbol_net"]
 
     # Supply texts without a confirmed symbol fall through to the tight local-net-label
     # path (c) below, which requires the text to physically sit on a wire segment.
@@ -161,7 +197,7 @@ def assemble_circuit(
     sym_boxes = [st["symbol_box"] for st in discovered["supply_tips"]]
     supply_boxes = discovered["supply_boxes"]
     for sb in supply_boxes:
-        if sb.get("idx") in used_label_ids:
+        if sb.get("idx") in used_label_ids or not eligible_label(sb.get("text")):
             continue
         cx, cy = box_center(sb["box"])
         g = _nearest_peak_group(cx, cy, sb["box"])
@@ -174,6 +210,13 @@ def assemble_circuit(
             group_labels[g].add(sb["text"])
             label_scopes[sb["text"]] = "power"
             used_label_ids.add(sb["idx"])
+
+    from rail_solver import power_stubs
+    for g,t in power_stubs(wires, label_pool, used_label_ids, scale.char_h, eligible_label, SUPPLY_RE):
+        if not group_labels.get(g):
+            group_labels[g].add(t["text"])
+            label_scopes[t["text"]]="power"
+            used_label_ids.add(t["idx"])
 
     # (c) Class 3 — wire-adjacent local net labels: an unassigned text box PARALLEL to a
     # straight wire segment, perpendicular distance <= 0.65*char_h, longitudinal overlap
@@ -198,7 +241,7 @@ def assemble_circuit(
         if re.fullmatch(r"[\W_]+", txt):
             continue
         bare = txt[2:-1] if txt.startswith("~{") and txt.endswith("}") else txt
-        if not net_name_ok(bare):
+        if not eligible_label(txt):
             continue
         if bare[0].isdigit() and not SUPPLY_RE.fullmatch(bare):
             continue
@@ -251,8 +294,15 @@ def assemble_circuit(
             best_g = _nearest_peak_group(cx, cy, tb["box"])
         if best_g is not None:
             group_labels[best_g].add(txt)
-            label_scopes.setdefault(txt, "power" if SUPPLY_RE.fullmatch(txt) else "local")
+            # A free caption on the trace has sheet scope. A power
+            # symbol or an enclosed global label takes precedence.
+            label_scopes.setdefault(txt, "local")
             used_label_ids.add(tb["idx"])
+
+    from caption_links import local_contacts
+    for group, caption in local_contacts(discovered, scale.char_h, eligible_label):
+        group_labels[group].add(caption)
+        label_scopes.setdefault(caption, "local")
 
     # 3. Resolve conflicting labels on the same physical wire group
     resolved_group_name: dict[int, str] = {}
@@ -282,8 +332,14 @@ def assemble_circuit(
                 chosen = "GND"
             elif len(explicit) == 1:
                 chosen = explicit[0]
+            elif len(framed_names.get(grp, ())) == 1 and len(globals_) > 1:
+                # A remote occurrence of a global name does not make a
+                # loose text box here stronger than an attached frame.
+                chosen = next(iter(framed_names[grp]))
             elif len(globals_) == 1:
                 chosen = globals_[0]
+            elif grp in corroborated_returns and not globals_:
+                chosen = corroborated_returns[grp]
             elif len(printed_other) == 1:
                 chosen = printed_other[0]
             elif len(powers) == 1:
@@ -299,6 +355,45 @@ def assemble_circuit(
                 "target": f"wire_group_{grp}",
                 "detail": f"Multiple labels observed on same wire: {sorted(clean)} (selected '{chosen}')",
             })
+
+    # A repeated annotation on opposite rails can short an entire
+    # decoupling bank. Keep the geometrically identified return separate
+    # when several independent components contradict that interpretation.
+    terminals_by_part = defaultdict(list)
+    for term in terminals:
+        terminals_by_part[term["ref"]].append(term.get("group"))
+    opposed = Counter(tuple(sorted(pair)) for pair in terminals_by_part.values()
+                      if len(pair)==2 and None not in pair and pair[0]!=pair[1])
+    for (g,h), count in opposed.items():
+        if count<2 or not resolved_group_name.get(g) or resolved_group_name.get(g)!=resolved_group_name.get(h):
+            continue
+        if (g in ground_groups)==(h in ground_groups) or framed_names.get(g) or framed_names.get(h):
+            continue
+        return_group=g if g in ground_groups else h
+        ground_names={st["symbol_net"] for st in discovered["supply_tips"]
+                      if st["group"]==return_group and st.get("symbol_net")}
+        if len(ground_names)==1:
+            resolved_group_name[return_group]=next(iter(ground_names))
+            resolved_group_scope[return_group]="power"
+    link_labels(resolved_group_name, resolved_group_scope, framed_names, links)
+
+    for cluster in clusters:
+        named = {resolved_group_name[g] for g in cluster if g in resolved_group_name
+                 and not resolved_group_name[g].startswith("#")}
+        if len(named) > 1:
+            continue
+        label = next(iter(named), f"#wire-{cluster[0]}")
+        scope = next((resolved_group_scope[g] for g in cluster
+                      if resolved_group_name.get(g) == label), "anonymous")
+        for g in cluster:
+            resolved_group_name[g] = label
+            resolved_group_scope[g] = scope
+
+    # Use a root-qualified path for sheet-local signals. Preserve the
+    # printed spelling of global labels, explicit paths and power rails.
+    for group,name in list(resolved_group_name.items()):
+        if resolved_group_scope.get(group)=="local" and not name.startswith(("/", "#")):
+            resolved_group_name[group]="/"+name
 
     # 4. Direct pin-to-pin contact fallback (for touching terminals without intermediate wire segment)
     direct_parent = list(range(len(terminals)))

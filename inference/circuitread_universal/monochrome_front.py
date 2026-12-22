@@ -1486,7 +1486,28 @@ def geometry_candidate(image, front, provider, geom5=None):
                 geom_route="fused" if front["chroma_multicolor"] else "mono", pin_peaks=peaks, crisp_roles=crisp is not None)
 
 
-def analyze_monochrome(image: Image.Image, neural_maps: dict[str, np.ndarray] | None = None,
+def canonical_canvas(image: Image.Image) -> Image.Image:
+    """Normalize a dark substrate before any detection or recognition."""
+    from PIL import ImageOps
+    lightness = np.asarray(image.convert("L"))
+    stride = max(1, min(lightness.shape) // 512)
+    if np.median(lightness[::stride, ::stride]) >= 110:
+        return image
+    border = np.concatenate((lightness[0], lightness[-1], lightness[:, 0], lightness[:, -1]))
+    if np.median(border) >= 110:
+        return image
+    return ImageOps.invert(image if image.mode in ("RGB", "L") else image.convert("L"))
+
+
+def analyze_monochrome(image: Image.Image, neural_maps=None, *, geom_provider=None):
+    canvas = canonical_canvas(image)
+    front = _analyze_canvas(canvas, neural_maps, geom_provider=geom_provider)
+    if canvas is not image:
+        front["_normalized_canvas"] = canvas
+    return front
+
+
+def _analyze_canvas(image: Image.Image, neural_maps: dict[str, np.ndarray] | None = None,
                        *, geom_provider=None) -> dict[str, Any]:
     """Run full color-agnostic single-channel geometric analysis on an image.
 

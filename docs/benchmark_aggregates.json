@@ -359,6 +359,79 @@
       "total_seconds": 1285.71,
       "strict_exact": 0,
       "physical_exact": 0
+    },
+    "v15": {
+      "pages": 20,
+      "metrics": {
+        "values": {
+          "hit": 321,
+          "pred": 358,
+          "ref": 378,
+          "precision": 0.8966,
+          "recall": 0.8492,
+          "f1": 0.8723
+        },
+        "pins": {
+          "hit": 1691,
+          "pred": 1773,
+          "ref": 1847,
+          "precision": 0.9538,
+          "recall": 0.9155,
+          "f1": 0.9343
+        },
+        "networks": {
+          "hit": 613,
+          "pred": 893,
+          "ref": 836,
+          "precision": 0.6865,
+          "recall": 0.7333,
+          "f1": 0.7091
+        },
+        "pairs": {
+          "hit": 5695,
+          "pred": 6177,
+          "ref": 6806,
+          "precision": 0.922,
+          "recall": 0.8368,
+          "f1": 0.8773
+        },
+        "names": {
+          "hit": 815,
+          "pred": 936,
+          "ref": 1239,
+          "precision": 0.8707,
+          "recall": 0.6578,
+          "f1": 0.7494
+        },
+        "refs": {
+          "hit": 349,
+          "pred": 358,
+          "ref": 378,
+          "precision": 0.9749,
+          "recall": 0.9233,
+          "f1": 0.9484
+        },
+        "coord_endpoints": {
+          "hit": 1686,
+          "pred": 1773,
+          "ref": 1847,
+          "precision": 0.9509,
+          "recall": 0.9128,
+          "f1": 0.9315
+        },
+        "coord_pairs": {
+          "hit": 5686,
+          "pred": 6177,
+          "ref": 6806,
+          "precision": 0.9205,
+          "recall": 0.8354,
+          "f1": 0.8759
+        }
+      },
+      "total_seconds": 671.79,
+      "uncached": true,
+      "strict_exact": 0,
+      "physical_exact": 1
     }
   },
   "dev20_gray": {
@@ -721,6 +794,79 @@
       "total_seconds": 1065.9199999999998,
       "strict_exact": 0,
       "physical_exact": 0
+    },
+    "v15": {
+      "pages": 20,
+      "metrics": {
+        "values": {
+          "hit": 302,
+          "pred": 344,
+          "ref": 378,
+          "precision": 0.8779,
+          "recall": 0.7989,
+          "f1": 0.8366
+        },
+        "pins": {
+          "hit": 1629,
+          "pred": 1686,
+          "ref": 1847,
+          "precision": 0.9662,
+          "recall": 0.882,
+          "f1": 0.9222
+        },
+        "networks": {
+          "hit": 569,
+          "pred": 880,
+          "ref": 836,
+          "precision": 0.6466,
+          "recall": 0.6806,
+          "f1": 0.6632
+        },
+        "pairs": {
+          "hit": 5073,
+          "pred": 5837,
+          "ref": 6806,
+          "precision": 0.8691,
+          "recall": 0.7454,
+          "f1": 0.8025
+        },
+        "names": {
+          "hit": 743,
+          "pred": 837,
+          "ref": 1239,
+          "precision": 0.8877,
+          "recall": 0.5997,
+          "f1": 0.7158
+        },
+        "refs": {
+          "hit": 339,
+          "pred": 344,
+          "ref": 378,
+          "precision": 0.9855,
+          "recall": 0.8968,
+          "f1": 0.9391
+        },
+        "coord_endpoints": {
+          "hit": 1624,
+          "pred": 1686,
+          "ref": 1847,
+          "precision": 0.9632,
+          "recall": 0.8793,
+          "f1": 0.9193
+        },
+        "coord_pairs": {
+          "hit": 5177,
+          "pred": 5837,
+          "ref": 6806,
+          "precision": 0.8869,
+          "recall": 0.7607,
+          "f1": 0.819
+        }
+      },
+      "total_seconds": 596.63,
+      "uncached": true,
+      "strict_exact": 0,
+      "physical_exact": 1
     }
   },
   "external2": {
@@ -1081,6 +1227,79 @@
         }
       },
       "total_seconds": 59.47,
+      "strict_exact": 0,
+      "physical_exact": 0
+    },
+    "v15": {
+      "pages": 2,
+      "metrics": {
+        "values": {
+          "hit": 28,
+          "pred": 35,
+          "ref": 35,
+          "precision": 0.8,
+          "recall": 0.8,
+          "f1": 0.8
+        },
+        "pins": {
+          "hit": 77,
+          "pred": 90,
+          "ref": 94,
+          "precision": 0.8556,
+          "recall": 0.8191,
+          "f1": 0.837
+        },
+        "networks": {
+          "hit": 9,
+          "pred": 24,
+          "ref": 28,
+          "precision": 0.375,
+          "recall": 0.3214,
+          "f1": 0.3462
+        },
+        "pairs": {
+          "hit": 97,
+          "pred": 180,
+          "ref": 180,
+          "precision": 0.5389,
+          "recall": 0.5389,
+          "f1": 0.5389
+        },
+        "names": {
+          "hit": 38,
+          "pred": 62,
+          "ref": 57,
+          "precision": 0.6129,
+          "recall": 0.6667,
+          "f1": 0.6387
+        },
+        "refs": {
+          "hit": 29,
+          "pred": 35,
+          "ref": 35,
+          "precision": 0.8286,
+          "recall": 0.8286,
+          "f1": 0.8286
+        },
+        "coord_endpoints": {
+          "hit": 90,
+          "pred": 90,
+          "ref": 90,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "coord_pairs": {
+          "hit": 180,
+          "pred": 180,
+          "ref": 180,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "total_seconds": 56.88,
+      "uncached": true,
       "strict_exact": 0,
       "physical_exact": 0
     }
@@ -1445,6 +1664,79 @@
       "total_seconds": 111.35999999999999,
       "strict_exact": 0,
       "physical_exact": 0
+    },
+    "v15": {
+      "pages": 2,
+      "metrics": {
+        "values": {
+          "hit": 28,
+          "pred": 35,
+          "ref": 35,
+          "precision": 0.8,
+          "recall": 0.8,
+          "f1": 0.8
+        },
+        "pins": {
+          "hit": 77,
+          "pred": 90,
+          "ref": 94,
+          "precision": 0.8556,
+          "recall": 0.8191,
+          "f1": 0.837
+        },
+        "networks": {
+          "hit": 9,
+          "pred": 24,
+          "ref": 28,
+          "precision": 0.375,
+          "recall": 0.3214,
+          "f1": 0.3462
+        },
+        "pairs": {
+          "hit": 97,
+          "pred": 180,
+          "ref": 180,
+          "precision": 0.5389,
+          "recall": 0.5389,
+          "f1": 0.5389
+        },
+        "names": {
+          "hit": 38,
+          "pred": 62,
+          "ref": 57,
+          "precision": 0.6129,
+          "recall": 0.6667,
+          "f1": 0.6387
+        },
+        "refs": {
+          "hit": 29,
+          "pred": 35,
+          "ref": 35,
+          "precision": 0.8286,
+          "recall": 0.8286,
+          "f1": 0.8286
+        },
+        "coord_endpoints": {
+          "hit": 90,
+          "pred": 90,
+          "ref": 90,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "coord_pairs": {
+          "hit": 180,
+          "pred": 180,
+          "ref": 180,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "total_seconds": 58.07,
+      "uncached": true,
+      "strict_exact": 0,
+      "physical_exact": 0
     }
   },
   "test27_blind": {
@@ -1739,6 +2031,82 @@
           "f1": 0.4756
         }
       }
+    },
+    "v15": {
+      "checkpoint": "CircuitRead-1.4-Mix",
+      "suite": "test27_blind",
+      "pages": 27,
+      "total_seconds": 844.66,
+      "strict_exact": 0,
+      "physical_exact": 0,
+      "page_errors": 0,
+      "metrics": {
+        "refs": {
+          "hit": 291,
+          "pred": 332,
+          "ref": 410,
+          "precision": 0.8765,
+          "recall": 0.7098,
+          "f1": 0.7844
+        },
+        "values": {
+          "hit": 257,
+          "pred": 332,
+          "ref": 410,
+          "precision": 0.7741,
+          "recall": 0.6268,
+          "f1": 0.6927
+        },
+        "pins": {
+          "hit": 879,
+          "pred": 1186,
+          "ref": 1601,
+          "precision": 0.7411,
+          "recall": 0.549,
+          "f1": 0.6308
+        },
+        "networks": {
+          "hit": 167,
+          "pred": 575,
+          "ref": 712,
+          "precision": 0.2904,
+          "recall": 0.2346,
+          "f1": 0.2595
+        },
+        "pairs": {
+          "hit": 986,
+          "pred": 2373,
+          "ref": 6243,
+          "precision": 0.4155,
+          "recall": 0.1579,
+          "f1": 0.2289
+        },
+        "names": {
+          "hit": 319,
+          "pred": 541,
+          "ref": 1036,
+          "precision": 0.5896,
+          "recall": 0.3079,
+          "f1": 0.4046
+        },
+        "coord_endpoints": {
+          "hit": 1018,
+          "pred": 1186,
+          "ref": 1601,
+          "precision": 0.8583,
+          "recall": 0.6359,
+          "f1": 0.7305
+        },
+        "coord_pairs": {
+          "hit": 2094,
+          "pred": 2373,
+          "ref": 6243,
+          "precision": 0.8824,
+          "recall": 0.3354,
+          "f1": 0.4861
+        }
+      },
+      "uncached": true
     }
   },
   "dark_mode": {
@@ -1883,6 +2251,79 @@
       "total_seconds": 1314.09,
       "strict_exact": 0,
       "physical_exact": 0
+    },
+    "v15": {
+      "pages": 20,
+      "metrics": {
+        "values": {
+          "hit": 321,
+          "pred": 358,
+          "ref": 378,
+          "precision": 0.8966,
+          "recall": 0.8492,
+          "f1": 0.8723
+        },
+        "pins": {
+          "hit": 1691,
+          "pred": 1773,
+          "ref": 1847,
+          "precision": 0.9538,
+          "recall": 0.9155,
+          "f1": 0.9343
+        },
+        "networks": {
+          "hit": 613,
+          "pred": 893,
+          "ref": 836,
+          "precision": 0.6865,
+          "recall": 0.7333,
+          "f1": 0.7091
+        },
+        "pairs": {
+          "hit": 5695,
+          "pred": 6177,
+          "ref": 6806,
+          "precision": 0.922,
+          "recall": 0.8368,
+          "f1": 0.8773
+        },
+        "names": {
+          "hit": 815,
+          "pred": 936,
+          "ref": 1239,
+          "precision": 0.8707,
+          "recall": 0.6578,
+          "f1": 0.7494
+        },
+        "refs": {
+          "hit": 349,
+          "pred": 358,
+          "ref": 378,
+          "precision": 0.9749,
+          "recall": 0.9233,
+          "f1": 0.9484
+        },
+        "coord_endpoints": {
+          "hit": 1686,
+          "pred": 1773,
+          "ref": 1847,
+          "precision": 0.9509,
+          "recall": 0.9128,
+          "f1": 0.9315
+        },
+        "coord_pairs": {
+          "hit": 5686,
+          "pred": 6177,
+          "ref": 6806,
+          "precision": 0.9205,
+          "recall": 0.8354,
+          "f1": 0.8759
+        }
+      },
+      "total_seconds": 682.33,
+      "uncached": true,
+      "strict_exact": 0,
+      "physical_exact": 1
     }
   },
   "low_sat_30": {
@@ -2171,6 +2612,94 @@
       "total_seconds": 1291.25,
       "strict_exact": 0,
       "physical_exact": 0
+    }
+  },
+  "empty_guard": {
+    "v13.2": {
+      "pages": 2,
+      "flagged": 2
+    },
+    "v14": {
+      "pages": 1,
+      "flagged": 1
+    },
+    "v15": {
+      "pages": 1,
+      "flagged": 1,
+      "uncached": true
+    }
+  },
+  "dark_mode_check5": {
+    "v15": {
+      "pages": 5,
+      "metrics": {
+        "values": {
+          "hit": 142,
+          "pred": 157,
+          "ref": 164,
+          "precision": 0.9045,
+          "recall": 0.8659,
+          "f1": 0.8847
+        },
+        "pins": {
+          "hit": 948,
+          "pred": 990,
+          "ref": 1006,
+          "precision": 0.9576,
+          "recall": 0.9423,
+          "f1": 0.9499
+        },
+        "networks": {
+          "hit": 375,
+          "pred": 527,
+          "ref": 473,
+          "precision": 0.7116,
+          "recall": 0.7928,
+          "f1": 0.75
+        },
+        "pairs": {
+          "hit": 4411,
+          "pred": 4679,
+          "ref": 5051,
+          "precision": 0.9427,
+          "recall": 0.8733,
+          "f1": 0.9067
+        },
+        "names": {
+          "hit": 421,
+          "pred": 488,
+          "ref": 613,
+          "precision": 0.8627,
+          "recall": 0.6868,
+          "f1": 0.7648
+        },
+        "refs": {
+          "hit": 153,
+          "pred": 157,
+          "ref": 164,
+          "precision": 0.9745,
+          "recall": 0.9329,
+          "f1": 0.9533
+        },
+        "coord_endpoints": {
+          "hit": 934,
+          "pred": 990,
+          "ref": 1006,
+          "precision": 0.9434,
+          "recall": 0.9284,
+          "f1": 0.9359
+        },
+        "coord_pairs": {
+          "hit": 4247,
+          "pred": 4679,
+          "ref": 5051,
+          "precision": 0.9077,
+          "recall": 0.8408,
+          "f1": 0.873
+        }
+      },
+      "uncached": true,
+      "total_seconds": 248.55
     }
   }
 }

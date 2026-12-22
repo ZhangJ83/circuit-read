@@ -283,7 +283,10 @@ class UniversalModelAdapter:
         return out
 
     def _decode_batch(self, encoded, prompts, cap):
-        """Scope the static KV buffers and CUDA graph to a single prefill."""
+        """Use a shape-bounded execution graph for native CUDA inference."""
+        if self.device == "cuda" and self.meta.get("model_name") == "CircuitRead-1.4-Mix":
+            from decode_runtime import decode
+            return decode(self, encoded, prompts, cap)
         from fast_decode import fast_batch
         return fast_batch(self.model, encoded, prompts, cap, context_size=self.model.context)
 

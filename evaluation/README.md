@@ -1,5 +1,7 @@
 # Evaluation
 
+**v15 evaluation.** The aggregate table in [BENCHMARKS.md](../docs/BENCHMARKS.md) records the new results. The official local run used a serial RTX 4060 Laptop GPU, batch 12, the CUDA text detector and the same geometry and VLM checkpoints as v14. The historical procedure below describes v14.
+
 From the checkout run `python evaluation/eval_universal.py --lint`. This static path requires only Python. It scans the staged inference modules without loading checkpoints or reading benchmark pages.
 
 ## Paired style probe

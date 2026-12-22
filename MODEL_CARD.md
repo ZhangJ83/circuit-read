@@ -1,5 +1,7 @@
 # CircuitRead Universal v14
 
+**v15 inference update.** This model card describes the unchanged v14 checkpoints. See the [v15 evaluation](docs/BENCHMARKS.md) for results with the new solver.
+
 The frozen reader combines **CircuitRead-1.4-Mix** with a 30.76M-parameter ten-channel geometry network. Use the output as a draft for manual review. Verify connectivity and component identity before downstream use.
 
 ## Local assets

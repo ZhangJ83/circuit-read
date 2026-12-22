@@ -77,6 +77,28 @@ def _tile_origins(w: int, h: int) -> list[tuple[int, int]]:
     return [(x, y) for y in ys for x in xs]
 
 
+def _normalized_tile(det, tile):
+    """Reproduce the detector's exact FP32 input for fixed-size byte tiles."""
+    # Tabulate the installed preprocessor's scalar mapping, including its
+    # intermediate rounding. Avoid a large float64 temporary per tile.
+    op = det.get_preprocess(_TILE)
+    ramp = np.broadcast_to(np.arange(256, dtype=np.uint8)[:, None], (256, tile.shape[2]))
+    table = op.normalize(ramp).astype(np.float32)
+    planes = cv2.split(tile)
+    out = np.empty((1, len(planes), _TILE, _TILE), np.float32)
+    for i, plane in enumerate(planes):
+        cv2.LUT(plane, np.ascontiguousarray(table[:, i]), dst=out[0, i])
+    return out
+
+
+def _fixed_boxes(det, tile):
+    if not hasattr(det, "get_preprocess") or tile.dtype != np.uint8:
+        return det(tile)[0]
+    preds = det.infer(_normalized_tile(det, tile))[0]
+    boxes, _ = det.postprocess_op(preds, tile.shape[:2])
+    return det.filter_tag_det_res(boxes, tile.shape[:2])
+
+
 def _detect_plane(det, arr: np.ndarray) -> list[list[float]]:
     h, w = arr.shape[:2]
     out: list[list[float]] = []
@@ -89,7 +111,7 @@ def _detect_plane(det, arr: np.ndarray) -> list[list[float]]:
             pad[: tile.shape[0], : tile.shape[1]] = tile
             tile = pad
         try:
-            boxes, _ = det(tile)
+            boxes = _fixed_boxes(det, tile) if os.getenv("CIRCUITREAD_DET_CUDA") == "1" else det(tile)[0]
         except Exception:
             if os.getenv("CIRCUITREAD_DET_CUDA") == "1":
                 raise

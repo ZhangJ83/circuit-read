@@ -7,7 +7,7 @@ every same-net terminal, and filter the component list by review-flag code.
 
     circuitread board.png --checkpoint CircuitRead-1.4-Mix --out ./out
     circuitread ./pages/ --checkpoint CircuitRead-1.4-Mix --out ./out
-    circuitread ./pages/ --no-html --out ./out      # md + json only
+    circuitread ./pages/ --no-html --svg --bom --spice --out ./out
 
 Generality contract enforced by eval_universal.py --lint (zero RGB/KiCad/dev-ID hacks).
 """
@@ -219,8 +219,10 @@ def main() -> int:
     ap.add_argument("--no-region-check", action="store_true")
     ap.add_argument("--no-gray-fallback", action="store_true",
                     help="Disable the lazy hue-invariant neural-gray rescue on collapsed color pages")
+    ap.add_argument("--spice", action="store_true", help="Write a SPICE connectivity deck (.cir)")
+    ap.add_argument("--bom", action="store_true", help="Write a placement BOM (.csv)")
     ap.add_argument("--svg", action="store_true", help="Write editable Semantic Circuit-SVG")
-    ap.add_argument("--no-html", action="store_true", help="Skip HTML review pages (md + json only)")
+    ap.add_argument("--no-html", action="store_true", help="Skip HTML review pages")
     ap.add_argument("--batch", type=int, default=4)
     args = ap.parse_args()
 
@@ -231,8 +233,10 @@ def main() -> int:
     args.out.mkdir(parents=True, exist_ok=True)
     if __package__:
         from .api import CircuitReadUniversalPipeline
+        from .exporters import to_bom, to_spice
     else:
         from api import CircuitReadUniversalPipeline
+        from exporters import to_bom, to_spice
     pipe = CircuitReadUniversalPipeline(
         checkpoint=args.checkpoint, use_neural_maps=args.neural_maps,
         geom_checkpoint=False if args.no_geom else args.geom_checkpoint,
@@ -248,6 +252,12 @@ def main() -> int:
         out = pipe.process(im, source_name=p.name)
         stem = p.stem
         doc = out["doc"]
+        extra_files = []
+        for enabled, suffix, export in ((args.spice, ".cir", to_spice), (args.bom, ".csv", to_bom)):
+            if enabled:
+                path = args.out / (stem + suffix)
+                path.write_text(export(doc), encoding="utf-8", newline="")
+                extra_files.append(path.name)
         if args.svg:
             (args.out / f"{stem}.svg").write_text(out["svg"], encoding="utf-8")
         (args.out / f"{stem}.net").write_text(out["netlist"], encoding="utf-8")
@@ -258,7 +268,7 @@ def main() -> int:
         rec = {"source": p.name, "seconds": out["seconds"], "components": len(doc["components"]),
                "terminals": len(doc["terminals"]), "nets": len(doc["nets"]),
                "review_flags": len(doc.get("review_flags", [])),
-               "outputs": [f"{stem}.md", f"{stem}.json", f"{stem}.net"] + ([f"{stem}.svg"] if args.svg else []) + ([] if args.no_html else [f"{stem}.html"])}
+               "outputs": [f"{stem}.md", f"{stem}.json", f"{stem}.net"] + extra_files + ([f"{stem}.svg"] if args.svg else []) + ([] if args.no_html else [f"{stem}.html"])}
         summary.append(rec)
         print(f"[{p.name}] {out['seconds']:5.1f}s | comp={rec['components']} pins={rec['terminals']} "
               f"nets={rec['nets']} flags={rec['review_flags']}", flush=True)
