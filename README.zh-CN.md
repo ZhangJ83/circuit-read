@@ -43,9 +43,7 @@
 | DeepSeek-V4.1-Flash | DeepSeek Harness | 100% | 60.42 [47.19, 72.68] |
 | Tencent Hunyuan Hy4 Flash | WorkBuddy | 100% | 36.69 [18.63, 50.85] |
 
-完整八项指标与评测设置见[详细排行榜](docs/LEADERBOARD.md)与[官方榜单](https://github.com/ZhangJ83/circuit-read-bench/blob/fcc26dbce95b4f626c77f0cfc233736a84827557/README.md#验证集排行榜)，更多评测见[基准测试](docs/BENCHMARKS.md)。
-
-在 27 页[独立测试集](docs/BENCHMARKS.md)上（RTX 4060 单页 33.0 s），CircuitRead 综合得分 **56.76**（元件位号 **82.95%**、引脚电气连接 **37.74%**、坐标连接 **65.62%**）；在 50 个未见真实仓库上达 **61.26**，在外部未见图及 `+120°` 色相旋转测试中均为 **76.70**。
+完整八项指标、跨风格泛化（暗黑模式 **86.28**、灰度 **82.07**、色相旋转零掉点）与更多评测结果见[详细排行榜](docs/LEADERBOARD.md)、[官方榜单](https://github.com/ZhangJ83/circuit-read-bench/blob/fcc26dbce95b4f626c77f0cfc233736a84827557/README.md#验证集排行榜)与[基准测试](docs/BENCHMARKS.md)。
 
 ## 输出格式
 

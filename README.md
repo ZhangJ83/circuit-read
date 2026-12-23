@@ -43,9 +43,7 @@
 | DeepSeek-V4.1-Flash | DeepSeek Harness | 100% | 60.42 [47.19, 72.68] |
 | Tencent Hunyuan Hy4 Flash | WorkBuddy | 100% | 36.69 [18.63, 50.85] |
 
-See the [full breakdown](docs/LEADERBOARD.md), [official leaderboard](https://github.com/ZhangJ83/circuit-read-bench/blob/fcc26dbce95b4f626c77f0cfc233736a84827557/README.md#验证集排行榜), and [benchmark details](docs/BENCHMARKS.md) for all eight metrics and evaluation settings.
-
-On 27 [held-out test pages](docs/BENCHMARKS.md) (33.0 s/page on RTX 4060), CircuitRead scored **56.76 Overall** (**82.95%** component references, **37.74%** pin-to-pin electrical pairs, and **65.62%** coordinate pairs), alongside **61.26** on 50 unseen real repositories and **76.70 / 76.70** on external schematics before and after `+120°` hue rotation.
+See the [full breakdown](docs/LEADERBOARD.md), [official leaderboard](https://github.com/ZhangJ83/circuit-read-bench/blob/fcc26dbce95b4f626c77f0cfc233736a84827557/README.md#验证集排行榜), and [benchmark details](docs/BENCHMARKS.md) for all eight metrics, cross-style results (dark mode **86.28**, grayscale **82.07**, zero drop under `+120°` hue shift), and additional suites.
 
 ## Output Format
 
