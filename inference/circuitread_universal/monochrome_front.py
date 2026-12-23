@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
+from page_units import wire_width, unit, with_pitch
 from math import hypot
 from typing import Any
 
@@ -30,6 +31,19 @@ class PageScale:
     char_h: float
     inverted: bool
     bg_mad: float = 0.0
+    w_stroke: float = 0.
+    h_char: float = 0.
+    p_pitch: float | None = None
+
+    @property
+    def raster_unit(self):
+        return unit(self.w_stroke or self.stroke_w, self.h_char or self.char_h, self.p_pitch)
+
+    def px(self, length):
+        return max(1, round(length * self.raster_unit))
+
+    def area(self, area):
+        return max(1, round(area * self.raster_unit**2))
 
 
 def _bg_noise_mad(gray: np.ndarray, bg: float) -> float:
@@ -69,14 +83,17 @@ def estimate_scale(gray: np.ndarray, inverted: bool = False) -> PageScale:
         stroke_w = max(2.0, min(h, w) / 1000.0)
 
     # Erase long orthogonal lines to isolate character-like components for char_h
-    min_line = max(20, int(round(12.0 * stroke_w)))
+    w_stroke = wire_width(strong, stroke_w)
+    min_line = max(3, round(12 * max(stroke_w, w_stroke)))
     h_open = cv2.morphologyEx(soft, cv2.MORPH_OPEN, np.ones((1, min_line), np.uint8))
     v_open = cv2.morphologyEx(soft, cv2.MORPH_OPEN, np.ones((min_line, 1), np.uint8))
     no_lines = soft & ~(cv2.dilate(h_open | v_open, np.ones((3, 3), np.uint8)))
     _, _, stats, _ = cv2.connectedComponentsWithStats(no_lines, connectivity=8)
 
-    min_ch = max(7, int(round(2.4 * stroke_w)))
-    max_ch = min(96, int(round(0.032 * max(h, w))))
+    # A heavy pen can outline small lettering. Do not force its glyph
+    # height to increase linearly with the entire foreground thickness.
+    min_ch = max(3, round(2.4 * stroke_w), round(7 * min(1., w_stroke/2)))
+    max_ch = max(min_ch, round(.032 * max(h,w)))
     heights = []
     for x, y, cw, ch, area in stats[1:].tolist():
         if min_ch <= ch <= max_ch and 0.12 <= cw / max(1, ch) <= 2.4:
@@ -84,20 +101,21 @@ def estimate_scale(gray: np.ndarray, inverted: bool = False) -> PageScale:
             if 0.08 <= density <= 0.85:
                 heights.append(ch)
     if len(heights) >= 12:
-        char_h = float(np.clip(np.percentile(heights, 55), 7.0, 64.0))
+        char_h = float(np.percentile(heights, 55))
     else:
-        char_h = float(np.clip(stroke_w * 7.5, 7.0, 42.0))
+        char_h = w_stroke * 7.5
 
     return PageScale(width=w, height=h, bg_level=bg, stroke_w=stroke_w, char_h=char_h,
-                     inverted=inverted, bg_mad=bg_mad)
+                     inverted=inverted, bg_mad=bg_mad, w_stroke=w_stroke,
+                     h_char=float(np.median(heights)) if len(heights)>=12 else char_h)
 
 
-def _despeckle(mask: np.ndarray) -> np.ndarray:
+def _despeckle(mask: np.ndarray, scale: PageScale) -> np.ndarray:
     """Remove isolated 1-2px compression ringing specks (JPEG), keeping genuine ink."""
     n, lbl, stats, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8), connectivity=8)
     out = mask.copy()
     for i in range(1, n):
-        if stats[i, cv2.CC_STAT_AREA] <= 2:
+        if stats[i, cv2.CC_STAT_AREA] <= scale.area(2):
             x, y, w, h = stats[i, :4]
             out[y:y+h, x:x+w][lbl[y:y+h, x:x+w] == i] = False
     return out
@@ -111,16 +129,16 @@ def build_ink_masks(gray: np.ndarray, scale: PageScale) -> tuple[np.ndarray, np.
     soft_ink = diff >= max(24.0, 24.0 + margin)
     strong_ink = diff >= max(42.0, 42.0 + margin)
     if scale.bg_mad > 1.0:
-        soft_ink = _despeckle(soft_ink)
-        strong_ink = _despeckle(strong_ink)
+        soft_ink = _despeckle(soft_ink, scale)
+        strong_ink = _despeckle(strong_ink, scale)
     return soft_ink, strong_ink
 
 
 def detect_sheet_inner_bounds(strong_ink: np.ndarray, scale: PageScale) -> tuple[int, int, int, int]:
     """Find inner working area excluding outer schematic frame lines if present."""
     h, w = strong_ink.shape
-    margin_x = max(16, int(round(0.05 * w)))
-    margin_y = max(16, int(round(0.05 * h)))
+    margin_x = max(scale.px(16), int(round(0.05 * w)))
+    margin_y = max(scale.px(16), int(round(0.05 * h)))
 
     row_cov = strong_ink.mean(axis=1)
     col_cov = strong_ink.mean(axis=0)
@@ -129,7 +147,7 @@ def detect_sheet_inner_bounds(strong_ink: np.ndarray, scale: PageScale) -> tuple
     left_lines = np.flatnonzero(col_cov[:margin_x] > 0.55)
     right_lines = np.flatnonzero(col_cov[w - margin_x :] > 0.55)
 
-    pad = max(3, int(round(scale.stroke_w * 1.5)))
+    pad = max(scale.px(3), int(round(scale.stroke_w * 1.5)))
     x0 = int(left_lines[-1]) + pad if left_lines.size else 0
     y0 = int(top_lines[-1]) + pad if top_lines.size else 0
     x1 = (w - margin_x + int(right_lines[0]) - pad) if right_lines.size else w
@@ -150,13 +168,13 @@ def detect_filled_bodies(
     only the single-channel deviation from the page background is used."""
     h, w = strong_ink.shape
     ix0, iy0, ix1, iy1 = inner_bounds
-    min_dim = max(9, int(round(0.6 * scale.char_h)))
-    min_long = max(40, int(round(2.4 * scale.char_h)))
+    min_dim = max(scale.px(9), int(round(0.6 * scale.char_h)))
+    min_long = max(scale.px(40), int(round(2.4 * scale.char_h)))
     max_dim = int(round(0.62 * max(h, w)))
     non_ink = (~strong_ink).astype(np.uint8)
     _, lbl, stats, _ = cv2.connectedComponentsWithStats(non_ink, connectivity=4)
     found: list[dict[str, Any]] = []
-    border = max(2, int(round(1.2 * scale.stroke_w)))
+    border = max(scale.px(2), int(round(1.2 * scale.stroke_w)))
     for x, y, bw, bh, area in stats[1:].tolist():
         u, v = x + bw, y + bh
         if min(bw, bh) < min_dim or max(bw, bh) < min_long or max(bw, bh) > max_dim:
@@ -255,8 +273,8 @@ def detect_closed_bodies(
     """
     h, w = strong_ink.shape
     ix0, iy0, ix1, iy1 = inner_bounds
-    min_dim = max(18, int(round(1.15 * scale.char_h)))
-    min_long = max(55, int(round(2.8 * scale.char_h)))
+    min_dim = max(scale.px(18), int(round(1.15 * scale.char_h)))
+    min_long = max(scale.px(55), int(round(2.8 * scale.char_h)))
     max_dim = int(round(0.62 * max(h, w)))
     candidates: list[tuple[int, int, int, int, str]] = []
 
@@ -282,8 +300,8 @@ def detect_closed_bodies(
             candidates.append((x, y, u, v, "flood_box"))
 
     # Mechanism 2: Orthogonal border-bar rectangles (resilient to internal logos/graphics)
-    bar_min = max(32, int(round(1.6 * scale.char_h)))
-    max_thick = max(7, int(round(3.2 * scale.stroke_w)))
+    bar_min = max(scale.px(32), int(round(1.6 * scale.char_h)))
+    max_thick = max(scale.px(7), int(round(3.2 * scale.stroke_w)))
     ink_u8 = strong_ink.astype(np.uint8)
     h_bars_mask = cv2.morphologyEx(ink_u8, cv2.MORPH_OPEN, np.ones((1, bar_min), np.uint8))
     v_bars_mask = cv2.morphologyEx(ink_u8, cv2.MORPH_OPEN, np.ones((bar_min, 1), np.uint8))
@@ -305,7 +323,7 @@ def detect_closed_bodies(
 
     hbars.sort()
     vbars.sort()
-    tol = max(5, int(round(2.0 * scale.stroke_w)))
+    tol = max(scale.px(5), int(round(2.0 * scale.stroke_w)))
 
     for idx, (top, x1, x2) in enumerate(hbars):
         bw = x2 - x1
@@ -333,7 +351,7 @@ def detect_closed_bodies(
                     continue
                 candidates.append((lx, top, rx, bot, "bar_rect"))
 
-    ext_tol = max(6.0, 0.7 * scale.char_h)
+    ext_tol = max(scale.px(6), 0.7 * scale.char_h)
     candidates = [c for c in candidates
                   if _border_extension(strong_ink, (c[0], c[1], c[2], c[3])) <= ext_tol]
 
@@ -360,14 +378,14 @@ def detect_closed_bodies(
                     break
         if not merged:
             # Verify the box actually has external stems or internal ink (not an empty decorative box)
-            band = max(4, int(round(2.5 * scale.stroke_w)))
+            band = max(scale.px(4), int(round(2.5 * scale.stroke_w)))
             outer_hits = (
                 int(strong_ink[max(0, y - band) : y, x:u].sum())
                 + int(strong_ink[v : min(h, v + band), x:u].sum())
                 + int(strong_ink[y:v, max(0, x - band) : x].sum())
                 + int(strong_ink[y:v, u : min(w, u + band)].sum())
             )
-            if outer_hits >= max(4, int(round(scale.stroke_w * 2))):
+            if outer_hits >= max(scale.px(4), int(round(scale.stroke_w * 2))):
                 kept.append({"box": [int(x), int(y), int(u), int(v)], "method": method})
     return kept
 
@@ -420,8 +438,8 @@ def extract_wires_and_junctions(
         x, y, u, v = b["box"]
         work[max(0, y - pad_b) : min(h, v + pad_b + 1), max(0, x - pad_b) : min(w, u + pad_b + 1)] = 0
 
-    min_len = max(11, int(round(0.68 * scale.char_h)))
-    max_thick = max(6, int(round(2.8 * scale.stroke_w)))
+    min_len = max(scale.px(11), int(round(0.68 * scale.char_h)))
+    max_thick = max(scale.px(6), int(round(2.8 * scale.stroke_w)))
 
     h_mask = cv2.morphologyEx(work, cv2.MORPH_OPEN, np.ones((1, min_len), np.uint8))
     v_mask = cv2.morphologyEx(work, cv2.MORPH_OPEN, np.ones((min_len, 1), np.uint8))
@@ -456,8 +474,8 @@ def extract_wires_and_junctions(
         patch = prob[ch, max(0, gy - radius) : gy + radius + 1, max(0, gx - radius) : gx + radius + 1]
         return float(patch.max()) if patch.size else 0.0
 
-    axis_tol = max(2, int(round(0.8 * scale.stroke_w)))
-    gap_tol = max(3, int(round(1.2 * scale.stroke_w)))
+    axis_tol = max(scale.px(2), int(round(0.8 * scale.stroke_w)))
+    gap_tol = max(scale.px(3), int(round(1.2 * scale.stroke_w)))
     h_merged = _merge_1d_segments(h_runs, axis_tol, gap_tol)
     v_merged = _merge_1d_segments(v_runs, axis_tol, gap_tol)
 
@@ -468,8 +486,8 @@ def extract_wires_and_junctions(
         segments.append([x, y1, x, y2])
 
     # Detect intersections: distinguish corners, T-joints, solid junctions, and non-junction crossings
-    end_tol = max(4, int(round(1.6 * scale.stroke_w)))
-    dot_r = max(3, int(round(1.5 * scale.stroke_w)))
+    end_tol = max(scale.px(4), int(round(1.6 * scale.stroke_w)))
+    dot_r = max(scale.px(3), int(round(1.5 * scale.stroke_w)))
     junctions: list[list[int]] = []
     crossings: list[list[int]] = []
     seg_links: list[tuple[int, int]] = []
@@ -602,11 +620,11 @@ def extract_framed_labels(
     peak (prob[5]) sits at/near one of its ends."""
     h, w = strong_ink.shape
     ix0, iy0, ix1, iy1 = inner_bounds
-    min_h = max(14, int(round(1.1 * scale.char_h)))
-    max_h = max(36, int(round(3.4 * scale.char_h)))
+    min_h = max(scale.px(14), int(round(1.1 * scale.char_h)))
+    max_h = max(scale.px(36), int(round(3.4 * scale.char_h)))
     max_w = int(round(28.0 * scale.char_h))
-    min_bar = max(12, int(round(1.0 * scale.char_h)))
-    max_thick = max(6, int(round(2.5 * scale.stroke_w)))
+    min_bar = max(scale.px(12), int(round(1.0 * scale.char_h)))
+    max_thick = max(scale.px(6), int(round(2.5 * scale.stroke_w)))
 
     work = np.zeros_like(strong_ink, dtype=np.uint8)
     work[iy0:iy1, ix0:ix1] = strong_ink[iy0:iy1, ix0:ix1].astype(np.uint8)
@@ -647,7 +665,7 @@ def extract_framed_labels(
                 fw = rx - lx
                 if fw < fh * 1.05:
                     continue
-                margin = max(2, int(round(0.12 * fh)))
+                margin = max(scale.px(2), int(round(0.12 * fh)))
                 inside = plane[top + margin : bot - margin + 1, lx + margin : rx - margin + 1]
                 if not inside.size:
                     continue
@@ -662,7 +680,7 @@ def extract_framed_labels(
                 cy = (top + bot) // 2
                 ends_plane = []
                 for side_x, direction in ((lx, -1), (rx, 1)):
-                    col = side_x + direction * max(2, int(round(0.18 * fh)))
+                    col = side_x + direction * max(scale.px(2), int(round(0.18 * fh)))
                     if 0 <= col < pw:
                         band = plane[max(0, cy - int(round(0.38 * fh))) : min(ph, cy + int(round(0.38 * fh)) + 1), col]
                         if band.sum() >= max(2, int(round(scale.stroke_w * 0.8))):
@@ -689,7 +707,7 @@ def extract_framed_labels(
                     tbox_n, fbox_n, ends_n = tbox, fbox, ends_plane
 
                 # Accept when an end touches a hanging wire tip or a learned attachment peak
-                tip_tol = max(10, int(round(0.95 * scale.char_h)))
+                tip_tol = max(scale.px(10), int(round(0.95 * scale.char_h)))
                 best_tip = None
                 best_d = 1e9
                 for ep in ends_n:
@@ -717,7 +735,7 @@ def extract_framed_labels(
                 elif attach_hit is not None:
                     ep = attach_hit[1]
                     grp = None
-                    attach_tol = max(12.0, 1.0 * scale.char_h)
+                    attach_tol = max(scale.px(12), 1.0 * scale.char_h)
                     if "path_tree" in wires:
                         d, idx = wires["path_tree"].query([ep[0], ep[1]])
                         if d <= attach_tol:
@@ -764,7 +782,7 @@ def extract_text_candidates(
     text_ink[wire_erase > 0] = 0
 
     # Erase closed-body outlines & interiors (body edge pin reader handles body pins separately)
-    pad_b = max(2, int(round(scale.stroke_w)))
+    pad_b = max(scale.px(2), int(round(scale.stroke_w)))
     for b in bodies:
         x, y, u, v = b["box"]
         text_ink[max(0, y - pad_b) : min(h, v + pad_b + 1), max(0, x - pad_b) : min(w, u + pad_b + 1)] = 0
@@ -776,13 +794,13 @@ def extract_text_candidates(
 
     # Filter connected components to character-like blobs
     _, lbl, stats, _ = cv2.connectedComponentsWithStats(text_ink, connectivity=8)
-    min_h = max(5, int(round(0.24 * scale.char_h)))
-    max_h = max(32, int(round(2.4 * scale.char_h)))
-    max_w = max(40, int(round(3.2 * scale.char_h)))
+    min_h = max(scale.px(5), int(round(0.24 * scale.char_h)))
+    max_h = max(scale.px(32), int(round(2.4 * scale.char_h)))
+    max_w = max(scale.px(40), int(round(3.2 * scale.char_h)))
 
     char_mask = np.zeros_like(text_ink)
     for idx, (x, y, cw, ch, area) in enumerate(stats[1:].tolist(), start=1):
-        if min_h <= ch <= max_h and 2 <= cw <= max_w:
+        if min_h <= ch <= max_h and scale.px(2) <= cw <= max_w:
             if area >= max(4, int(round(scale.stroke_w * 2))) and area / max(1, cw * ch) <= 0.92:
                 char_mask[y:y + ch, x:x + cw][lbl[y:y + ch, x:x + cw] == idx] = 1
 
@@ -796,7 +814,7 @@ def extract_text_candidates(
 
     def _cluster_orientation(mask: np.ndarray, rotated: bool) -> None:
         mh, mw = mask.shape
-        dx = max(4, int(round(0.42 * scale.char_h)))
+        dx = max(scale.px(4), int(round(0.42 * scale.char_h)))
         dy = max(1, int(round(0.08 * scale.char_h)))
         joined = cv2.dilate(mask, np.ones((dy * 2 + 1, dx * 2 + 1), np.uint8))
         _, _, cstats, _ = cv2.connectedComponentsWithStats(joined, connectivity=8)
@@ -804,7 +822,7 @@ def extract_text_candidates(
             x0, y0 = x + dx, y + dy
             x1, y1 = x + cw - dx, y + ch - dy
             bw, bh = x1 - x0, y1 - y0
-            if bw <= 2 or bh <= 2:
+            if bw <= scale.px(2) or bh <= scale.px(2):
                 continue
             if not (0.48 * scale.char_h <= bh <= 2.3 * scale.char_h):
                 continue
@@ -814,7 +832,7 @@ def extract_text_candidates(
             if rotated and bw < 1.25 * bh:
                 continue
             sub = mask[max(0, y0) : min(mh, y1), max(0, x0) : min(mw, x1)]
-            if sub.sum() < max(8, int(round(scale.char_h * 0.5))):
+            if sub.sum() < max(scale.area(8), int(round(scale.char_h * 0.5))):
                 continue
             # Tighten to actual ink pixels
             yy, xx = np.where(sub > 0)
@@ -825,7 +843,7 @@ def extract_text_candidates(
 
             # Detect continuous active-low overbar immediately above text (including 100% full-width bars!)
             ob_plane = np.rot90(overbar_ink, -1) if rotated else overbar_ink
-            ob_top = max(0, ty0 - max(4, int(round(0.7 * scale.char_h))))
+            ob_top = max(0, ty0 - max(scale.px(4), int(round(0.7 * scale.char_h))))
             ob_bot = max(ob_top, ty0 - 1)
             has_overbar = False
             if ob_bot > ob_top and (tx1 - tx0) >= int(round(1.2 * scale.char_h)):
@@ -834,7 +852,7 @@ def extract_text_candidates(
                 if row_cov.size and float(row_cov.max()) >= 0.70:
                     # Verify thin bar (not a solid thick block)
                     bar_rows = int((row_cov >= 0.65).sum())
-                    if 1 <= bar_rows <= max(5, int(round(2.5 * scale.stroke_w))):
+                    if 1 <= bar_rows <= max(scale.px(5), int(round(2.5 * scale.stroke_w))):
                         # A true overbar spans only the text width; a circuit wire running
                         # above the text continues well past both ends -> not an overbar.
                         r = int(np.argmax(row_cov))
@@ -848,7 +866,7 @@ def extract_text_candidates(
                             run = next((b for b in bounds if b[0] <= cxm <= b[-1]), None)
                             if run is not None:
                                 ext = max(tx0 - int(run[0]), int(run[-1]) - tx1)
-                                if ext <= max(3, int(round(0.6 * scale.char_h))):
+                                if ext <= max(scale.px(3), int(round(0.6 * scale.char_h))):
                                     has_overbar = True
                             else:
                                 has_overbar = True
@@ -929,8 +947,8 @@ def _orthogonal_links(
     """Connect corners/T-joints; arbitrate 4-way crossings with diagonal solid-dot ink
     plus the learned junction/crossing channels (no short across plain crossings)."""
     h, w = strong_ink.shape
-    end_tol = max(4, int(round(1.6 * scale.stroke_w)))
-    dot_r = max(3, int(round(1.5 * scale.stroke_w)))
+    end_tol = max(scale.px(4), int(round(1.6 * scale.stroke_w)))
+    dot_r = max(scale.px(3), int(round(1.5 * scale.stroke_w)))
     junctions: list[list[int]] = []
     crossings: list[list[int]] = []
     seg_links: list[tuple[int, int]] = []
@@ -1018,8 +1036,8 @@ def hybrid_wire_paths(
         x, y, u, v = b["box"]
         work[max(0, y - pad_b) : min(h, v + pad_b + 1), max(0, x - pad_b) : min(w, u + pad_b + 1)] = 0
 
-    min_len = max(11, int(round(0.68 * scale.char_h)))
-    max_thick = max(8, int(round(3.6 * scale.stroke_w)))
+    min_len = max(scale.px(11), int(round(0.68 * scale.char_h)))
+    max_thick = max(scale.px(8), int(round(3.6 * scale.stroke_w)))
     max_short = int(round(2.5 * scale.char_h))
     wmax = ndimage.maximum_filter(prob[4], size=3)
 
@@ -1062,7 +1080,7 @@ def hybrid_wire_paths(
             for i in range(1, n + 1):
                 idx = np.flatnonzero(lbl == i)
                 s, e = int(idx[0]), int(idx[-1])
-                if e - s + 1 >= 6:
+                if e - s + 1 >= scale.px(6):
                     rej.append((coord, lo + s, lo + e))
 
     # Rescue pass: heatmap dropouts on real wires. A rejected interval is restored when
@@ -1070,11 +1088,11 @@ def hybrid_wire_paths(
     # to already-kept wire ink, a pin/endpoint peak, or a solid junction dot.
     pmax = ndimage.maximum_filter(np.maximum(prob[0], prob[1]), size=3)
     jmax = ndimage.maximum_filter(prob[2], size=3)
-    anchor_r = max(8.0, 0.7 * scale.char_h)
-    gap_tol = max(6, int(round(2.2 * scale.stroke_w)))
-    end_tol = max(4, int(round(1.6 * scale.stroke_w)))
+    anchor_r = max(scale.px(8), 0.7 * scale.char_h)
+    gap_tol = max(scale.px(6), int(round(2.2 * scale.stroke_w)))
+    end_tol = max(scale.px(4), int(round(1.6 * scale.stroke_w)))
     band = max_thick + 2
-    max_rescue = max(16, int(round(1.6 * scale.char_h)))
+    max_rescue = max(scale.px(16), int(round(1.6 * scale.char_h)))
 
     def _thin_only(axis: int, coord: int, lo: int, hi: int) -> bool:
         if axis == 0:
@@ -1103,7 +1121,7 @@ def hybrid_wire_paths(
                 return True
         return False
 
-    axis_tol = max(2, int(round(0.8 * scale.stroke_w)))
+    axis_tol = max(scale.px(2), int(round(0.8 * scale.stroke_w)))
     for _ in range(2):
         h_arr = tuple(np.asarray(v, dtype=np.int32) for v in zip(*h_kept)) if h_kept else (np.empty(0, np.int32),) * 3
         v_arr = tuple(np.asarray(v, dtype=np.int32) for v in zip(*v_kept)) if v_kept else (np.empty(0, np.int32),) * 3
@@ -1149,7 +1167,7 @@ def hybrid_wire_paths(
     for a, b in seg_links:
         union(a, b)
 
-    end_tol = max(4, int(round(1.6 * scale.stroke_w)))
+    end_tol = max(scale.px(4), int(round(1.6 * scale.stroke_w)))
     h_indices = [i for i, s in enumerate(segments) if s[1] == s[3]]
     v_indices = [i for i, s in enumerate(segments) if s[0] == s[2]]
     for idx_list in (h_indices, v_indices):
@@ -1203,7 +1221,7 @@ def hybrid_wire_paths(
     groups_arr = np.asarray(gids, dtype=np.int32)
 
     wire_mask = np.zeros((h, w), dtype=bool)
-    thick = max(2, int(round(scale.stroke_w)))
+    thick = max(scale.px(2), int(round(scale.stroke_w)))
     for x1, y1, x2, y2 in segments:
         if y1 == y2:
             wire_mask[max(0, y1 - thick // 2) : y1 + thick // 2 + 1, x1 : x2 + 1] = True
@@ -1244,7 +1262,7 @@ def unified_mono_wire_paths(
     h, w = strong_ink.shape
     ix0, iy0, ix1, iy1 = inner_bounds
     mask = np.zeros((h, w), dtype=bool)
-    band = max(2, int(round(1.2 * scale.stroke_w)))
+    band = max(scale.px(2), int(round(1.2 * scale.stroke_w)))
     for x1, y1, x2, y2 in hybrid_wires["segments"]:
         if y1 == y2:
             ya, yb = max(0, y1 - band), min(h, y1 + band + 1)
@@ -1252,7 +1270,7 @@ def unified_mono_wire_paths(
         else:
             xa, xb = max(0, x1 - band), min(w, x1 + band + 1)
             mask[y1:y2 + 1, xa:xb] |= strong_ink[y1:y2 + 1, xa:xb]
-    dot_r = max(3, int(round(2.0 * scale.stroke_w)))
+    dot_r = max(scale.px(3), int(round(2.0 * scale.stroke_w)))
     for jx, jy in hybrid_wires.get("junctions", []):
         jx, jy = int(jx), int(jy)
         ya, yb = max(0, jy - dot_r), min(h, jy + dot_r + 1)
@@ -1319,7 +1337,7 @@ def neural_pin_proposals(
     # Merge pin/endpoint duplicates (pin wins), greedy by score
     proposals.sort(key=lambda d: -d["score"])
     kept: list[dict[str, Any]] = []
-    merge_r = max(6.0, 0.5 * scale.char_h)
+    merge_r = max(scale.px(6), 0.5 * scale.char_h)
     for pr in proposals:
         if any(hypot(pr["x"] - k["x"], pr["y"] - k["y"]) <= merge_r for k in kept):
             continue
@@ -1327,7 +1345,7 @@ def neural_pin_proposals(
     return kept
 
 
-def _quantized_roles(tone, sample, soft, wire, symbol, text, scale):
+def _quantized_roles(tone, sample, soft, wire, symbol, text, scale, *, achromatic=False):
     """Recover sharp boundaries when separate inks survive grayscale conversion.
 
     Repeated levels are page-local observations. Require both statistical
@@ -1346,7 +1364,15 @@ def _quantized_roles(tone, sample, soft, wire, symbol, text, scale):
     # Dense regions offer repeated centerline samples despite blurred edges.
     score = np.maximum(0, pw - .6*ps - .2*pt)
     wi = int(np.argmax(np.sqrt(n)*score**2*common))
-    if pw[wi] < .36 or pw[wi] < ps[wi] + .16:
+    if achromatic:
+        # Native tiles see patches of margin, table rules and lettering
+        # with very weak responses. Distinguish the ink with sustained
+        # wire support from a lighter edge with a higher peak response.
+        eligible = common & (pw >= .20) & (pw > 1.18*ps) & (pw > 1.45*pt)
+        if not eligible.any():
+            return None
+        wi = int(np.argmax(n**.75 * score * eligible))
+    elif pw[wi] < .36 or pw[wi] < ps[wi] + .16:
         return None
     candidates = common & (pw < .78*pw[wi]) & (pt < .52) & (ps > .05)
     if not candidates.any():
@@ -1356,7 +1382,7 @@ def _quantized_roles(tone, sample, soft, wire, symbol, text, scale):
         return None
     wire_core = (tone == wi)
     symbol_core = (tone == si)
-    line = np.ones((1, max(4,round(scale.char_h))), np.uint8)
+    line = np.ones((1, max(scale.px(4),round(scale.char_h))), np.uint8)
     core = wire_core.astype(np.uint8)
     straight = cv2.morphologyEx(core, cv2.MORPH_OPEN, line) | cv2.morphologyEx(core, cv2.MORPH_OPEN, line.T)
     if straight[sample].sum() < .2*n[wi]:
@@ -1371,8 +1397,14 @@ def _quantized_roles(tone, sample, soft, wire, symbol, text, scale):
     # Thin lines may be sampled between pixel centers along their entire
     # length. Accept repeated supporting levels with directional evidence.
     weak = common & (pw > .58*pw[wi]) & (pw > ps+.15) & (pt < .5)
+    if achromatic:
+        # Fainter antialias levels must follow strokes of the winning
+        # ink, never the side of an adjacent component outline.
+        weak |= (common & (pw>.62*pw[wi]) & (pw>1.18*ps) &
+                 (pt<.38) & (aw>ass) & (aw>.12))
+        weak &= (ass<.5) | (aw>ass)
     thin = weak[tone].astype(np.uint8)
-    span = np.ones((1,max(3,round(.55*scale.char_h))),np.uint8)
+    span = np.ones((1,max(scale.px(3),round(.55*scale.char_h))),np.uint8)
     long = cv2.morphologyEx(thin,cv2.MORPH_OPEN,span) | cv2.morphologyEx(thin,cv2.MORPH_OPEN,span.T)
     supported = (mean(long) > .12) & weak
     wm = wire_core | (near_w & soft & w_extra[tone] & ~symbol_core)
@@ -1394,6 +1426,8 @@ def geometry_candidate(image, front, provider, geom5=None):
         geom5 = provider(image if getattr(provider, "accepts_color", False) else projection)
     if geom5 is None:
         return None
+    if front["scale"].p_pitch is None:
+        front = dict(front, scale=with_pitch(front["scale"], provider))
     cuts = provider.thresholds
     if front["chroma_multicolor"]:
         from layer_topology import parallel_terminal_rows
@@ -1421,7 +1455,7 @@ def geometry_candidate(image, front, provider, geom5=None):
     # Retain thin stubs connected to confident ink. Exclude lettering unless
     # a learned pin or a continuous line supports the overlap.
     seeds = strong & (wire >= .45)
-    span = max(3, int(round(3 * scale.stroke_w)))
+    span = max(scale.px(3), int(round(3 * scale.stroke_w)))
     runs = seeds.astype(np.uint8)
     through = (cv2.morphologyEx(runs, cv2.MORPH_OPEN, np.ones((1, span), np.uint8)) |
                cv2.morphologyEx(runs, cv2.MORPH_OPEN, np.ones((span, 1), np.uint8))).astype(bool)
@@ -1462,7 +1496,8 @@ def geometry_candidate(image, front, provider, geom5=None):
     instance_maps = getattr(provider, "instances", None)
     crisp = None
     if instance_maps is not None:
-        crisp = _quantized_roles(tone, sample, soft, wire, symbol, instance_maps[2], scale)
+        crisp = _quantized_roles(tone, sample, soft, wire, symbol, instance_maps[2], scale,
+                                 achromatic=np.array_equal(np.asarray(image),np.asarray(projection)))
         if crisp is not None:
             wm, sm = crisp
     del runs, through, wire_ok, symbol_ok, seeds
@@ -1500,7 +1535,8 @@ def canonical_canvas(image: Image.Image) -> Image.Image:
 
 
 def analyze_monochrome(image: Image.Image, neural_maps=None, *, geom_provider=None):
-    canvas = canonical_canvas(image)
+    from chroma_layers import canonical_bands
+    canvas = canonical_bands(canonical_canvas(image))
     front = _analyze_canvas(canvas, neural_maps, geom_provider=geom_provider)
     if canvas is not image:
         front["_normalized_canvas"] = canvas
@@ -1556,6 +1592,9 @@ def _analyze_canvas(image: Image.Image, neural_maps: dict[str, np.ndarray] | Non
         if geom_provider is not None and "color" in geom_provider.routes:
             maps = geom_provider(image if getattr(geom_provider, "accepts_color", False) else hue_invariant_gray(image))
             if maps is not None:
+                from semantic_contacts import reconcile
+                reconcile(chroma, getattr(geom_provider, "instances", None))
+                scale = with_pitch(scale, geom_provider)
                 evidence = dict(junction_map=maps[3], crossing_map=maps[4],
                                 calibration=geom_provider.thresholds)
         wires = layer_wire_paths(chroma["wire_mask"], scale, inner_bounds,
@@ -1644,7 +1683,7 @@ def body_edge_side(
     """Return the body side a contact belongs to, verifying a continuous pin stem
     (stub ink) between the contact and the border when it sits away from the edge."""
     x, y, u, v = box
-    band = max(14.0, 3.0 * scale.char_h)
+    band = max(scale.px(14), 3.0 * scale.char_h)
     h_img, w_img = strong_ink.shape
     cands: list[tuple[float, str]] = []
     if y - band <= py <= v + band:
@@ -1710,13 +1749,13 @@ def _validate_bodies_with_pins(
         else:
             ok = edge_pins >= 2 or (density <= 0.28 and edge_pins >= 1)
             if ok and wire_mask is not None:
-                bd = max(2, int(round(1.2 * scale.stroke_w)))
+                bd = max(scale.px(2), int(round(1.2 * scale.stroke_w)))
                 ring = np.zeros((v - y, u - x), dtype=bool)
                 ring[:bd, :] = True; ring[-bd:, :] = True
                 ring[:, :bd] = True; ring[:, -bd:] = True
                 per_ink = strong_ink[y:v, x:u] & ring
                 n = int(per_ink.sum())
-                if n >= 12:
+                if n >= scale.area(12):
                     wire_frac = float((per_ink & wire_mask[y:v, x:u]).sum()) / n
                     if wire_frac >= 0.6:
                         ok = False

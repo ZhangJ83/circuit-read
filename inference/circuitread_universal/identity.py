@@ -7,7 +7,7 @@ import cv2
 import numpy as np
 
 
-def cathode_index(gray, terminals):
+def cathode_index(gray, terminals, scale):
     """Find a bar followed by the narrow end of a symmetric wedge.
 
     Measure both sides of the lead axis, so lettering or an emission
@@ -15,7 +15,7 @@ def cathode_index(gray, terminals):
     """
     a, b = np.array([t["xy"] for t in terminals], dtype=float)
     axis = b - a
-    if np.linalg.norm(axis) < 20:
+    if np.linalg.norm(axis) < scale.px(20):
         return None
     normal = np.array([-axis[1], axis[0]])
     y, x = np.mgrid[-14:14, :48]
@@ -39,7 +39,7 @@ def cathode_index(gray, terminals):
     return int(left > right)
 
 
-def orient_discretes(gray, components, terminals):
+def orient_discretes(gray, components, terminals, scale):
     by_ref = defaultdict(list)
     for t in terminals:
         by_ref[t["ref"]].append(t)
@@ -51,7 +51,7 @@ def orient_discretes(gray, components, terminals):
         if re.fullmatch(r"(?:D|LED|ZD)\d+[A-Za-z]?", ref, re.I):
             if {t["pin"] for t in pair} in ({"A", "K"}, {"+", "-"}):
                 continue
-            first = cathode_index(gray, pair)
+            first = cathode_index(gray, pair, scale)
             if first is None:
                 continue
             for j, t in enumerate(pair):

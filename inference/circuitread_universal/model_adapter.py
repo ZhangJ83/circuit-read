@@ -39,6 +39,7 @@ OCR_PROMPT = "Read this field as a JSON string."
 REF_PATTERN = re.compile(r"[A-Za-z]{1,8}[0-9]{1,7}[A-Za-z]?")
 
 KNOWN_CHECKPOINTS: dict[str, Path] = {
+    "CircuitRead-1.6-Mix": WEIGHTS / "CircuitRead-1.6-Mix",
     "CircuitRead-1.4-Mix": WEIGHTS / "CircuitRead-1.4-Mix",
     "1.0-Base": LOCAL_FREE / "CircuitRead-1.0/Base",
     "1.0-S1": LOCAL_FREE / "CircuitRead-1.0/S1",
@@ -167,6 +168,9 @@ class UniversalGeomProvider:
                 self.v14 = list(state["channels"]) == ten
                 if self.v14:
                     self.thresholds = dict(zip(CHANNELS, state.get("cuts", [.48,.48,.36,.45,.45])))
+                    cuts = state.get("semantic_cuts")
+                    if cuts is not None and len(cuts)>=6:
+                        self.thresholds.update(zip(("wire","symbol","text","junction","crossing","pin"), cuts))
                     self.model = Frontend()
                     self.model.load_state_dict(state["model"])
                     self.model.eval().to(self.device, memory_format=torch.channels_last)
@@ -221,7 +225,7 @@ class UniversalModelAdapter:
             filename = "v14_instance_unet_best.pt"
             roots = [WEIGHTS, self.directory.parent, Path(__file__).parent / "checkpoints",
                      ARCHIVE / "circuitread_universal_runs/v13_frontend/checkpoints"]
-            path = next((r / name for name in (filename, "v13_geom_unet_best.pt")
+            path = next((r / name for name in ("v16_instance_unet_best.pt",filename, "v13_geom_unet_best.pt")
                          for r in roots if (r / name).is_file()), None)
         routes = geom_routes or os.getenv("CIRCUITREAD_ROUTES", "all")
         if isinstance(routes, str):
@@ -284,7 +288,7 @@ class UniversalModelAdapter:
 
     def _decode_batch(self, encoded, prompts, cap):
         """Use a shape-bounded execution graph for native CUDA inference."""
-        if self.device == "cuda" and self.meta.get("model_name") == "CircuitRead-1.4-Mix":
+        if self.device == "cuda" and self.meta.get("model_name") in ("CircuitRead-1.4-Mix","CircuitRead-1.6-Mix"):
             from decode_runtime import decode
             return decode(self, encoded, prompts, cap)
         from fast_decode import fast_batch

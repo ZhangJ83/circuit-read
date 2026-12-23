@@ -51,9 +51,11 @@ class Frontend(nn.Module):
 
 
 @torch.inference_mode()
-def infer_instances(image, model, device, tile=768, stride=576):
+def infer_instances(image, model, device, tile=1024, stride=768):
     """Blend native tiles and a training-scale view. Vectors stay signed."""
     import cv2
+    if not 0 < stride <= tile or tile % 16:
+        raise ValueError("Tile must be divisible by 16 and stride must cover the image")
     im=np.asarray(image.convert("RGB"))
     h,w=im.shape[:2]
     def predict(arr):
@@ -81,9 +83,8 @@ def infer_instances(image, model, device, tile=768, stride=576):
     else:
         out=np.zeros((10,h,w),np.float32)
     mass=np.zeros((h,w),np.float32)
-    # The training-scale forward supplies the final offset channels for
-    # multi-tile inputs. Only accumulate fields that survive that pass.
-    fields = 6 if max(w,h)>tile else 10
+    # Accumulate all vector fields in native pixels, including overlap.
+    fields = 10
     for i in starts(h):
         for j in starts(w):
             s=np.s_[i:i+tile,j:j+tile]
@@ -99,10 +100,12 @@ def infer_instances(image, model, device, tile=768, stride=576):
         lo=predict(np.pad(small,((0,tile-a),(0,tile-b),(0,0)),mode="edge"))[:,:a,:b]
         for i in range(10):
             low=cv2.resize(lo[i],(w,h))
+            # Map thumbnail vectors back to raster pixels per axis before
+            # blending. Fine localization is dominated by native evidence.
             if i>=6:
-                out[i]=low/scale
-            else:
-                out[i]*=.45
-                low*=.55
-                out[i]+=low
+                low *= (w/b if i%2==0 else h/a)
+            native = .8 if i in (0,3,4,5) else .7
+            out[i] *= native
+            low *= 1-native
+            out[i] += low
     return out

@@ -128,3 +128,38 @@ def power_stubs(wires, texts, excluded, ch, valid, supply):
         ranked = sorted(scores, key=scores.get)
         if ranked and (len(ranked) == 1 or scores[ranked[1]] - scores[ranked[0]] > 0.75 * ch):
             yield ranked[0], t
+
+
+def reconcile_symbol_names(names, scopes, tips, texts, framed, terminals):
+    """A repeated literal caption can disambiguate an inferred symbol name.
+
+    Never coalesce two explicitly printed spellings or a hierarchical path.
+    Reject an alias that shorts distinct terminals of the same two-pin device.
+    """
+    from collections import Counter
+    observed = Counter(t.get("text") for t in texts if t.get("valid_json"))
+    inferred = {t["group"]:t["symbol_net"] for t in tips if t.get("symbol_net")}
+    by_name = defaultdict(set)
+    for group, name in names.items():
+        if not name.startswith("#"):
+            by_name[name].add(group)
+    by_ref = defaultdict(list)
+    for term in terminals:
+        by_ref[term["ref"]].append(term["group"])
+    for label in sorted(set(inferred.values())):
+        if label not in by_name or observed[label] or "/" in label:
+            continue
+        sources = by_name[label]
+        if not all(inferred.get(g)==label and not framed.get(g) for g in sources):
+            continue
+        choices = [n for n in by_name if n!=label and n.casefold()==label.casefold()]
+        if len(choices)!=1:
+            continue
+        printed = choices[0]
+        if observed[printed]<2 or not all(scopes.get(g)=="local" for g in by_name[printed]):
+            continue
+        if any(len(gs)==2 and sources.intersection(gs) and by_name[printed].intersection(gs)
+               for gs in by_ref.values()):
+            continue
+        for group in sources:
+            names[group], scopes[group] = printed, "local"

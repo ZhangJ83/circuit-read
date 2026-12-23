@@ -312,9 +312,9 @@ def _detect_body_stems(
     """Project external pin stems outward from all 4 sides of a closed rectangular body."""
     h_img, w_img = gray.shape
     stems: list[dict[str, Any]] = []
-    max_span = max(80, int(round(8.5 * scale.char_h)))
-    tip_tol = max(10, int(round(0.85 * scale.char_h)))
-    max_stem_thick = max(7, int(round(2.8 * scale.stroke_w)))
+    max_span = max(scale.px(80), int(round(8.5 * scale.char_h)))
+    tip_tol = max(scale.px(10), int(round(0.85 * scale.char_h)))
+    max_stem_thick = max(scale.px(7), int(round(2.8 * scale.stroke_w)))
 
     for side in ("left", "right", "top", "bottom"):
         x, y, u, v = body_box
@@ -326,7 +326,7 @@ def _detect_body_stems(
         sign = -1 if side in ("left", "top") else 1
         start = x if sign < 0 else u - 1
         span = min(max_span, start + 1 if sign < 0 else g_view.shape[1] - start)
-        if span < 16:
+        if span < scale.px(16):
             continue
 
         cols = start + sign * np.arange(span)
@@ -334,13 +334,13 @@ def _detect_body_stems(
         outer_gray = g_view[y:v, cols]
 
         # A stem exits the body immediately outside the border
-        probe_lo = max(2, int(round(1.2 * scale.stroke_w)))
-        probe_hi = min(span, max(probe_lo + 8, int(round(0.75 * scale.char_h))))
+        probe_lo = max(scale.px(2), int(round(1.2 * scale.stroke_w)))
+        probe_hi = min(span, max(probe_lo + scale.px(8), int(round(0.75 * scale.char_h))))
         rows = np.flatnonzero(outer_ink[:, probe_lo:probe_hi].mean(axis=1) > 0.72)
         if not rows.size:
             continue
 
-        for line in np.split(rows, np.flatnonzero(np.diff(rows) > 2) + 1):
+        for line in np.split(rows, np.flatnonzero(np.diff(rows) > scale.px(2)) + 1):
             if len(line) > max_stem_thick:
                 continue
             row = y + int(round(float(line.mean())))
@@ -359,7 +359,7 @@ def _detect_body_stems(
                 tx, ty = tip["x"], tip["y"]
                 along = (ty - start) * sign if vertical else (tx - start) * sign
                 across = abs(tx - row) if vertical else abs(ty - row)
-                if across <= max(6, int(round(2.2 * scale.stroke_w))) and probe_lo <= along <= max_span:
+                if across <= max(scale.px(6), int(round(2.2 * scale.stroke_w))) and probe_lo <= along <= max_span:
                     if along < best_proj:
                         best_proj = along
                         matched_tip = tip
@@ -373,13 +373,13 @@ def _detect_body_stems(
                 contact_xy = [int(row), int(cx)] if vertical else [int(cx), int(row)]
 
             # Extract printed pin number crop immediately above horizontal stem (or left of vertical stem)
-            crop_width = max(12, min(pin_len, int(round(5.5 * scale.char_h))))
+            crop_width = max(scale.px(12), min(pin_len, int(round(5.5 * scale.char_h))))
             c_lo = min(start + sign * 4, start + sign * (crop_width - 2))
             c_hi = max(start + sign * 4, start + sign * (crop_width - 2))
             c_lo = max(0, int(c_lo))
             c_hi = min(g_view.shape[1], int(c_hi))
             upper = max(0, row - int(round(1.5 * scale.char_h)))
-            lower = max(upper + 1, row - max(2, int(round(0.6 * scale.stroke_w))))
+            lower = max(upper + 1, row - max(scale.px(2), int(round(0.6 * scale.stroke_w))))
             pin_box = None
             if c_hi > c_lo + 3 and lower > upper + 4:
                 sub = ink_view[upper:lower, c_lo:c_hi].copy()
@@ -407,12 +407,12 @@ def _is_crossed_dnp(soft_ink: np.ndarray, box: list[int], scale: PageScale) -> b
     """Detect an X-cross (DNP / Do Not Populate) drawn over a component purely in grayscale."""
     x0, y0, x1, y1 = box
     h_img, w_img = soft_ink.shape
-    pad = max(4, int(round(0.35 * scale.char_h)))
+    pad = max(scale.px(4), int(round(0.35 * scale.char_h)))
     cx0, cy0 = max(0, x0 - pad), max(0, y0 - pad)
     cx1, cy1 = min(w_img, x1 + pad), min(h_img, y1 + pad)
     crop = soft_ink[cy0:cy1, cx0:cx1]
     ch, cw = crop.shape
-    if ch < 12 or cw < 12:
+    if ch < scale.px(12) or cw < scale.px(12):
         return False
     steps = np.linspace(0.12, 0.88, 24)
     ys = np.rint(steps * (ch - 1)).astype(int)
@@ -440,7 +440,7 @@ def _discover_discrete_and_supply_from_tips(
     tips = []
     for idx, t in enumerate(front["wires"]["hanging_tips"]):
         key = (t["x"], t["y"])
-        if any(hypot(key[0] - cx, key[1] - cy) <= max(8, 0.45 * scale.char_h) for cx, cy in claimed_tip_xy | framed_xy):
+        if any(hypot(key[0] - cx, key[1] - cy) <= max(scale.px(8), 0.45 * scale.char_h) for cx, cy in claimed_tip_xy | framed_xy):
             continue
         tips.append(dict(t, tip_idx=idx))
 
@@ -450,9 +450,9 @@ def _discover_discrete_and_supply_from_tips(
         x, y, u, v = b["box"]
         sym_ink[y:v, x:u] = False
 
-    min_gap = max(14, int(round(0.85 * scale.char_h)))
-    max_gap = max(110, int(round(10.5 * scale.char_h)))
-    align_tol = max(6, int(round(0.45 * scale.char_h)))
+    min_gap = max(scale.px(14), int(round(0.85 * scale.char_h)))
+    max_gap = max(scale.px(110), int(round(10.5 * scale.char_h)))
+    align_tol = max(scale.px(6), int(round(0.45 * scale.char_h)))
 
     # 1. Pair collinear opposing tips across an ink-bearing component gap (2-pin components, jumpers, DNP passives)
     pair_cands = []
@@ -471,7 +471,7 @@ def _discover_discrete_and_supply_from_tips(
             if not (min_gap <= along <= max_gap and across <= align_tol):
                 continue
             # Check symbol ink exists in the gap corridor between ti and tj
-            pad_side = max(10, int(round(1.1 * scale.char_h)))
+            pad_side = max(scale.px(10), int(round(1.1 * scale.char_h)))
             x0, x1 = min(ti["x"], tj["x"]), max(ti["x"], tj["x"])
             y0, y1 = min(ti["y"], tj["y"]), max(ti["y"], tj["y"])
             if ti["dir"][0] != 0:  # horizontal component
@@ -482,7 +482,7 @@ def _discover_discrete_and_supply_from_tips(
                 continue
             roi = sym_ink[box[1] : box[3], box[0] : box[2]]
             ink_px = int(roi.sum())
-            if ink_px < max(12, int(round(scale.stroke_w * 5))):
+            if ink_px < max(scale.area(12), int(round(scale.stroke_w * 5))):
                 continue
             # Ensure gap is not crossed by an unrelated straight wire perpendicular in the middle with no symbol
             yy, xx = np.where(roi)
@@ -503,7 +503,7 @@ def _discover_discrete_and_supply_from_tips(
         ti, tj = tips[i], tips[j]
         # Check if a 3rd hanging tip also touches this same symbol ink region (e.g. 3-pin transistor/jumper/switch)
         extra_tips = []
-        expand = max(12, int(round(0.9 * scale.char_h)))
+        expand = max(scale.px(12), int(round(0.9 * scale.char_h)))
         for k, tk in enumerate(tips):
             if k in used_tips or k in (i, j):
                 continue
@@ -536,7 +536,7 @@ def _discover_discrete_and_supply_from_tips(
         else:
             # Order 3+ tips deterministically clockwise around center
             cx, cy = box_center(tbox)
-            ordered = sorted(members, key=lambda p: (round(p["y"] / max(4, scale.char_h)), p["x"]))
+            ordered = sorted(members, key=lambda p: (round(p["y"] / max(scale.px(4), scale.char_h)), p["x"]))
             terms = [
                 {"pin": str(idx + 1), "role": "inferred_order", "xy": [m["x"], m["y"]], "group": m["group"], "evidence": "cluster_tip"}
                 for idx, m in enumerate(ordered)
@@ -557,8 +557,8 @@ def _discover_discrete_and_supply_from_tips(
         if k in used_tips:
             continue
         dx, dy = tk["dir"]
-        reach = max(18, int(round(1.9 * scale.char_h)))
-        half_w = max(12, int(round(1.2 * scale.char_h)))
+        reach = max(scale.px(18), int(round(1.9 * scale.char_h)))
+        half_w = max(scale.px(12), int(round(1.2 * scale.char_h)))
         x0 = min(tk["x"], tk["x"] + dx * reach) - (half_w if dx == 0 else 2)
         x1 = max(tk["x"], tk["x"] + dx * reach) + (half_w if dx == 0 else 2)
         y0 = min(tk["y"], tk["y"] + dy * reach) - (half_w if dy == 0 else 2)
@@ -602,11 +602,11 @@ def _word_box_near(mask: np.ndarray, axis: int, target: float, scale: PageScale)
     _, lbl, cstats, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8), connectivity=8)
     chars: list[tuple[int, int, int, int]] = []
     for x, y, cw, chh, area in cstats[1:].tolist():
-        if 0.25 * scale.char_h <= chh <= 1.45 * scale.char_h and cw <= 3.0 * scale.char_h and area >= 4:
+        if 0.25 * scale.char_h <= chh <= 1.45 * scale.char_h and cw <= 3.0 * scale.char_h and area >= scale.area(4):
             chars.append((x, y, x + cw, y + chh))
     if not chars:
         return None
-    gap = max(3, int(round(0.55 * scale.char_h)))
+    gap = max(scale.px(3), int(round(0.55 * scale.char_h)))
     if axis == 0:
         chars.sort(key=lambda c: c[0])
         words: list[list[tuple[int, int, int, int]]] = [[chars[0]]]
@@ -679,7 +679,7 @@ def _discover_from_neural_pins(
     wires = front["wires"]
     wire_mask = wires["wire_mask"]
     h_img, w_img = strong_ink.shape
-    attach_tol = max(10.0, 0.8 * scale.char_h)
+    attach_tol = max(scale.px(10), 0.8 * scale.char_h)
     ch = scale.char_h
     snap_r = max(2.0 * scale.stroke_w, 0.6 * ch)
 
@@ -707,7 +707,7 @@ def _discover_from_neural_pins(
     # Wire junctions/crossings are topology nodes, not component pins: drop proposals
     # that coincide with one unless they sit on a device body edge.
     nodes = list(wires.get("junctions", [])) + list(wires.get("crossings", []))
-    node_r = max(6.0, 0.6 * ch)
+    node_r = max(scale.px(6), 0.6 * ch)
 
     def is_wire_node(px: float, py: float) -> bool:
         return any(hypot(px - nx, py - ny) <= node_r for nx, ny in nodes)
@@ -764,7 +764,7 @@ def _discover_from_neural_pins(
     # Complete dense pin ladders the heatmap may miss via grayscale stem projection.
     # Only accept a projected stem that actually reaches a wire: empty-side projections
     # on decorative boxes are phantom contacts.
-    morph_tol = max(14.0, 1.2 * ch)
+    morph_tol = max(scale.px(14), 1.2 * ch)
     for rec in body_records:
         morph = _detect_body_stems(gray, strong_ink, rec["box"], wires, scale)
         for s in morph:
@@ -797,9 +797,9 @@ def _discover_from_neural_pins(
         sym_ink[max(0, y - 2):min(h_img, v + 3), max(0, x - 2):min(w_img, u + 3)] = False
 
     free = [pi for pi in range(len(pins)) if pi not in claimed]
-    min_gap = max(14.0, 0.85 * ch)
-    max_gap = max(110.0, 10.5 * ch)
-    align_tol = max(6.0, 0.45 * ch)
+    min_gap = max(scale.px(14), 0.85 * ch)
+    max_gap = max(scale.px(110), 10.5 * ch)
+    align_tol = max(scale.px(6), 0.45 * ch)
 
     pair_cands = []
     for a in range(len(free)):
@@ -822,7 +822,7 @@ def _discover_from_neural_pins(
                 continue
             if _attach_snap((pb["x"], pb["y"]))[0] is None:
                 continue
-            pad_side = max(10.0, 1.1 * ch)
+            pad_side = max(scale.px(10), 1.1 * ch)
             if axis == "h":
                 x0, x1 = min(pa["x"], pb["x"]) + 2, max(pa["x"], pb["x"]) - 2
                 y0, y1 = pa["y"] - pad_side, pa["y"] + pad_side
@@ -858,7 +858,7 @@ def _discover_from_neural_pins(
         used.add(pj)
         members = [pa, pb]
         # Optional 3rd pin only if it lies inside the tight symbol box and is wire-attached
-        expand = max(8.0, 0.6 * ch)
+        expand = max(scale.px(8), 0.6 * ch)
         for pk in free:
             if pk in used or pk in (pi, pj):
                 continue
@@ -885,7 +885,7 @@ def _discover_from_neural_pins(
                               "group": g, "evidence": "gap_tip"})
             cat = "discrete_2pin"
         else:
-            ordered = sorted(members, key=lambda p: (round(p["y"] / max(4.0, ch)), p["x"]))
+            ordered = sorted(members, key=lambda p: (round(p["y"] / max(scale.px(4), ch)), p["x"]))
             terms = []
             for k, m in enumerate(ordered):
                 g, xy = _attach_snap((m["x"], m["y"]))
@@ -905,8 +905,8 @@ def _discover_from_neural_pins(
         grp = _attach_snap((p["x"], p["y"]))[0]
         if grp is None:
             continue
-        reach = max(18.0, 1.9 * ch)
-        half_w = max(12.0, 1.2 * ch)
+        reach = max(scale.px(18), 1.9 * ch)
+        half_w = max(scale.px(12), 1.2 * ch)
         best = None
         for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             x0 = int(min(p["x"], p["x"] + dx * reach) - (half_w if dx == 0 else 2))
@@ -917,7 +917,7 @@ def _discover_from_neural_pins(
             x1, y1 = min(w_img, x1), min(h_img, y1)
             roi = sym_ink[y0:y1, x0:x1]
             s = int(roi.sum())
-            if s >= max(6, int(round(scale.stroke_w * 3))) and (best is None or s > best[0]):
+            if s >= max(scale.area(6), int(round(scale.stroke_w * 3))) and (best is None or s > best[0]):
                 yy, xx = np.where(roi)
                 sbox = [x0 + int(xx.min()), y0 + int(yy.min()), x0 + int(xx.max()) + 1, y0 + int(yy.max()) + 1]
                 best = (s, [dx, dy], sbox)
@@ -1027,6 +1027,10 @@ def _geometry_better(base, alt, fused):
         return len(terms), attached
 
     if fused:
+        from semantic_contacts import improves, predictions
+        p = predictions(old_front)
+        if p is not None and not improves(base, alt, p, old_front["scale"].char_h):
+            return False
         terms, attached = contacts(new_b, new_d)
         old_terms, old_attached = contacts(old_b, old_d)
         if attached < max(4, old_attached) and attached / max(1, terms) < .25:
@@ -1042,7 +1046,11 @@ def _geometry_better(base, alt, fused):
         # structural evidence. There is no prior stem count to compare.
         if not old_b and not old_d and new_front.get("terminal_rows"):
             return True
-        return nd > len(old_b) + len(old_d) and largest(new_b) <= largest(old_b)
+        if (terms > 1.35*old_terms and attached >= max(4,1.2*old_attached)
+                and nd > len(old_b)+len(old_d) and attached >= .6*terms):
+            return True
+        return (nd > len(old_b)+len(old_d) and largest(new_b) <= largest(old_b)
+                and attached >= .95*old_attached and terms >= .95*old_terms)
 
     def structure(bodies, discrete, front):
         total, attached = contacts(bodies, discrete)
@@ -1062,6 +1070,9 @@ def discover_and_read(image, front, adapter, batch_size=16, ocr_adapter=None,
                       region_check=True, gray_fallback=None, _allow_multiscale=True,
                       *, geom_provider=None):
     image = front.get("_normalized_canvas", image)
+    from contact_banks import bank_layout
+    if bank_layout(image):
+        front["_scan_outline_banks"] = True
     provider = geom_provider or front.get("geom_provider")
     evidence = front.pop("_page_geometry", None)
     audit = {}
@@ -1077,6 +1088,23 @@ def discover_and_read(image, front, adapter, batch_size=16, ocr_adapter=None,
         regular = match_banks(front)
         if regular is not None:
             return _read_once(image, regular, *args, None, False)
+        from semantic_contacts import predictions, direct_frames, framed_chains
+        maps = predictions(front)
+        frames = direct_frames(front, maps)
+        if frames:
+            chain = framed_chains(front,frames,maps)
+            if chain:
+                return _read_once(image,chain[0],*args,None,False,prepared=chain[1])
+            # Dense framed ports with predominantly symbol ink on the
+            # apparent conductor layer can short an entire connector outline.
+            from dense_leads import recover, tip_votes
+            dense = recover(front, tip_votes(front))
+            if dense is not None:
+                result = _read_once(image,dense,*args,None,False)
+                named = {c["ref"] for c in result["components"] if REF_RE.fullmatch(c["ref"])}
+                if len(named)>=2 and len(result["terminals"])>=.7*len(frames):
+                    return result
+        del maps
     # Compare on the original raster. Retain all legacy retries on rejection.
     base = _read_once(image, front, *args, None, False, audit, geometry_only=True)
     count = sum(len(b["stems"]) for b in base[0])+sum(len(p["terminals"]) for p in base[1])
@@ -1109,10 +1137,11 @@ def discover_and_read(image, front, adapter, batch_size=16, ocr_adapter=None,
             named = {c["ref"] for c in result["components"] if REF_RE.fullmatch(c["ref"])}
             if len(named) >= 2 and (fragmented or len(result["terminals"]) > 1.6*count):
                 return result
-    if not fused or audit.get("fused"):
+    if provider is not None:
         candidate = geometry_candidate(image, front, provider, evidence)
         del evidence
         if candidate is not None:
+            candidate["outline_proposals"] = front["bodies"]
             regular = match_banks(candidate)
             if regular is not None:
                 return _read_once(image, regular, *args, None, False)
@@ -1165,7 +1194,7 @@ def _read_once(
         body_records, discrete_parts, supply_tips = front["terminal_rows"], [], front.get("rail_tips", [])
     elif front.get("layer_mode") and front.get("chroma"):
         from layer_topology import discover_from_layers
-        body_records, discrete_parts, supply_tips, layer_extras = discover_from_layers(front)
+        body_records, discrete_parts, supply_tips, layer_extras = discover_from_layers(front, image=image)
         extra_framed = layer_extras.get("framed_labels", [])
         # Multi-scale adaptive mega-body recovery: when severe fusion is detected, retry
         # discovery with a tighter (dimensionless) merge radius to separate fused symbols
@@ -1173,7 +1202,7 @@ def _read_once(
         # consistent; adopt only if structural coherence clearly improves.
         if _fusion_severe(body_records, discrete_parts, front):
             tighter = max(1, int(round(0.35 * scale.stroke_w)))
-            br2, dp2, st2, ex2 = discover_from_layers(front, merge_r_override=tighter)
+            br2, dp2, st2, ex2 = discover_from_layers(front, merge_r_override=tighter, image=image)
             if _coherence_better(body_records, discrete_parts, br2, dp2, front) \
                     and not _fragment_flood(br2, dp2):
                 body_records, discrete_parts, supply_tips = br2, dp2, st2
@@ -1232,7 +1261,21 @@ def _read_once(
     ocr_crops: list[Image.Image] = []
     ocr_targets: list[tuple[str, int, int]] = []
 
-    text_entries = [dict(tb, text=None, valid_json=False) for tb in front["text_boxes"]]
+    from semantic_contacts import recover
+    from lead_captions import reunite
+    reunite(front,body_records)
+    extra_text = recover(front, body_records, discrete_parts)
+    if front.get("_scan_outline_banks"):
+        from contact_banks import recover_banks
+        from instance_solver import predictions
+        recover_banks(front,body_records,discrete_parts,predictions(front))
+    from lead_captions import printed_leads, direct_captions
+    from semantic_contacts import predictions
+    direct_labels = []
+    if predictions(front) is not None and not front.get("terminal_rows"):
+        printed_leads(front,body_records,discrete_parts,predictions(front))
+        direct_labels = direct_captions(front,body_records,image,reader,batch_size)
+    text_entries = [dict(tb, text=None, valid_json=False) for tb in front["text_boxes"] + extra_text]
     for idx, tb in enumerate(text_entries):
         ocr_crops.append(crop_box(image, tb["box"], tb["rotated"]))
         ocr_targets.append(("text", idx, -1))
@@ -1260,8 +1303,11 @@ def _read_once(
                 ocr_crops.append(crop_box(image, cb, stem["rotated"], pad_ratio_x=0.20, pad_ratio_y=0.20))
                 ocr_targets.append(("stem_cand", bi, si * 100 + ci))
 
-    # 2-pin printed pin numbers: always inspect both stems before geometric fallback.
+    # Inspect both stems before accepting speculative OCR windows.
+    from lead_captions import supported_pair
     for di, dp in enumerate(discrete_parts):
+        if not supported_pair(dp,strong_ink,scale):
+            continue
         for ti, term in enumerate(dp.get("terminals", [])):
             if term.get("pin_box") is not None:
                 ocr_crops.append(crop_box(image, term["pin_box"], term.get("pin_rotated", False), pad_ratio_x=0.30, pad_ratio_y=0.25))
@@ -1382,7 +1428,8 @@ def _read_once(
                         if best is None or cost < best[0]:
                             best = (cost, a, b)
             texts = [best[1], best[2]] if best is not None else [None, None]
-        if texts[0] and texts[1] and texts[0] != texts[1]:
+        if (texts[0] and texts[1] and texts[0] != texts[1]
+                and texts[0].isdecimal()==texts[1].isdecimal()):
             for term, ptxt in zip(terms, texts, strict=True):
                 term["pin"] = ptxt
                 term["role"] = "printed_pin"
@@ -1484,6 +1531,9 @@ def _read_once(
         rail_captions(reader,image,supply_tips,text_entries,scale.char_h,batch_size,SUPPLY_RE)
         connected_rows(front,body_records,supply_tips)
 
+    from semantic_contacts import anchors
+    free_labels = list(anchors(text_entries,wires,scale,[b["box"] for b in body_records]))
+    reserved_label_idx.update(i for i,*_ in free_labels)
     # Partition text boxes into candidate References, Supplies, and Values/Labels
     ref_boxes: list[dict[str, Any]] = []
     other_boxes: list[dict[str, Any]] = []
@@ -1563,12 +1613,18 @@ def _read_once(
             "dnp": dp["dnp"],
         })
 
-    from instance_solver import predictions, assign_owners, repair
+    from instance_solver import predictions, repair
+    from layout_evidence import paired_rows, layout_pairs
+    paired_rows(all_parts, text_entries, scale.char_h)
+    from assignment import owners, couple_captions, pair_layout, combine_units
     instances = predictions(front)
-    assign_owners(all_parts, instances, scale.char_h)
+    if instances is not None and scale.p_pitch is None:
+        from page_units import with_pitch
+        scale = front["scale"] = with_pitch(scale, front.get("geom_provider"))
+    owners(all_parts, instances, scale.char_h)
     from identity import caption_penalty
     # Global Hungarian assignment: Ref text boxes -> Component geometries
-    max_assign_dist = max(120.0, 9.0 * scale.char_h)
+    max_assign_dist = max(scale.px(120), 9.0 * scale.char_h)
     n_parts = len(all_parts)
     n_refs = len(ref_boxes)
     assigned_ref_idx: dict[int, int] = {}
@@ -1622,7 +1678,7 @@ def _read_once(
                         tx, ty, tu, tv = rtb["box"]
                         edge_caption = (front.get("geom_route") == "mono" and len(stems) >= 4
                                         and min(tx-bx, ty-by, bu-tu, bv-tv) <= scale.char_h)
-                        if envelope is not part["box"] or near_stem or edge_caption:
+                        if envelope is not part["box"] or near_stem or edge_caption or len(stems)>=6:
                             d += 8 * scale.char_h
                     if part["kind_path"] == "discrete":
                         # box_distance is already the minimum external boundary gap.
@@ -1635,6 +1691,9 @@ def _read_once(
                             d+=2.5*scale.char_h
                     d+=caption_penalty(part, rtb, text_entries, scale.char_h)
                     cost[pi, ri] = d + prefix_pen + occ + .5 * scale.char_h * (not rtb.get("valid_json", True))
+        available = [v for v in other_boxes if v["idx"] not in reserved_label_idx
+                     and v["idx"] not in used_text_indices and v["text"]]
+        couple_captions(all_parts, ref_boxes, available, cost, scale.char_h, box_distance)
         r_ind, c_ind = linear_sum_assignment(cost)
         for pi, ri in zip(r_ind, c_ind, strict=True):
             if ri < n_refs and cost[pi, ri] < max_assign_dist:
@@ -1673,7 +1732,7 @@ def _read_once(
     val_pool = [tb for tb in other_boxes if tb["idx"] not in used_text_indices
                 and tb["idx"] not in reserved_label_idx and not tb["text"].startswith("~{")]
     assigned_val_idx: dict[int, int] = {}
-    max_val_dist = max(110.0, 7.5 * scale.char_h)
+    max_val_dist = max(scale.px(110), 7.5 * scale.char_h)
 
     if n_parts > 0 and val_pool:
         vcost = np.full((n_parts, len(val_pool) + n_parts), max_val_dist, dtype=np.float64)
@@ -1687,6 +1746,8 @@ def _read_once(
                     # Strongly prefer text aligned vertically/horizontally right next to the Ref label
                     same_col = abs(rbox[0] - vtb["box"][0]) <= 1.2 * scale.char_h or abs(box_center(rbox)[0] - box_center(vtb["box"])[0]) <= 1.2 * scale.char_h
                     d_eff = min(d_part, d_ref * (0.65 if same_col else 0.90))
+                    layout = pair_layout(ref_boxes[assigned_ref_idx[pi]], vtb, scale.char_h)
+                    d_eff -= .12 * scale.char_h * layout
                 else:
                     d_eff = d_part
                 if d_eff <= max_val_dist:
@@ -1705,7 +1766,7 @@ def _read_once(
     if region_check and all_parts and not front.get("dense_leads"):
         items: list[tuple[Image.Image, list[int], int]] = []
         metas: list[int] = []
-        pad = max(36, int(0.024 * image.width))
+        pad = max(scale.px(36), int(0.024 * image.width))
         for pi, part in enumerate(all_parts):
             rbox = ref_boxes[assigned_ref_idx[pi]]["box"] if pi in assigned_ref_idx else part["box"]
             uboxes = [part["box"], rbox]
@@ -1728,14 +1789,19 @@ def _read_once(
             if res["pair"]:
                 region_pairs[pi] = (res["pair"][0], res["pair"][1])
 
-    if region_check and all_parts and reader.meta.get("model_name")=="CircuitRead-1.4-Mix":
+    if region_check and all_parts and hasattr(reader,"encode_crops") and hasattr(reader,"_own_modules"):
         from identity import clean_contacts, pin_progressions, verify_stems
         clean_contacts(all_parts, scale.char_h)
         pin_progressions(all_parts, scale.char_h)
         verify_stems(reader, image, all_parts, scale.char_h, batch_size)
         pin_progressions(all_parts, scale.char_h)
+        from assignment import order_pin_tokens
+        order_pin_tokens(all_parts, scale.char_h, body_pin_ok)
+        from layout_evidence import inner_numbers
+        inner_numbers(all_parts, text_entries, scale.char_h)
         from instance_solver import reread_context
         reread_context(reader,image,all_parts,region_pairs,assigned_ref_idx,ref_boxes,scale.char_h,body_pin_ok,REF_RE)
+    used_text_indices.update(layout_pairs(all_parts, text_entries, region_pairs, scale.char_h, REF_RE))
     # Build final component & terminal records
     components: list[dict[str, Any]] = []
     terminals: list[dict[str, Any]] = []
@@ -1915,6 +1981,8 @@ def _read_once(
                 "detail": f"Auto-detected {part['category']} ({status}) value='{value}'",
             })
 
+    reads = {c["ref"]:ref_plan[i]["orig"] for i,c in enumerate(components)}
+    combine_units(components, terminals, review_flags, text_entries, reads)
     from identity import orient_discretes, split_arrays, join_fragments
     join_fragments(components,terminals,text_entries,scale.char_h,used_text_indices, reader, image, batch_size)
     from repeated_evidence import recover_rows, reconcile_frames, read_collapsed
@@ -1924,7 +1992,9 @@ def _read_once(
     recover_rows(gray, components, terminals, wires, scale.char_h)
     read_collapsed(reader, image, components, terminals, wires, scale.char_h, batch_size)
     reconcile_frames(framed_entries, text_entries, scale.char_h, net_name_ok)
-    orient_discretes(gray,components,terminals)
+    from lead_captions import bank_direction
+    bank_direction(components,terminals)
+    orient_discretes(gray,components,terminals,scale)
     split_arrays(components,terminals,text_entries,scale.char_h,reader,image,batch_size)
     if not front.get("dense_leads"):
         from passive_recovery import recover_plates
@@ -1972,83 +2042,23 @@ def _read_once(
             if t["ref"] in fused_refs:
                 t["no_net"] = True
 
-    # Strictly gated 0.75x multi-scale fallback for severely fused/collapsed multicolor
-    # pages: triggered ONLY when 1.0x extraction yields <=2 valid uppercase designators
-    # on a populated schematic, and accepted ONLY when strict universal structural gates
-    # pass (named component recovery + anti-pair-explosion + sane pin density).
-    if _allow_multiscale and not fallback_used and orig_front.get("layer_mode"):
-        ow, oh = orig_image.size
-        base_upper = {
-            c["ref"] for c in components
-            if (c.get("ref") or "")[:1].isupper()
-            and REF_RE.fullmatch(c.get("ref") or "")
-            and "_DUP" not in (c.get("ref") or "")
-        }
-        competing = orig_front.get("geom_route") == "fused"
-        if ow >= 800 and oh >= 800 and (len(base_upper) <= 2 or competing) and len(orig_front["text_boxes"]) >= 15:
-            from monochrome_front import analyze_monochrome
-            if audit is not None:
-                audit["scaled"] = True
-            ms_factor = 0.75
-            sw, sh = int(round(ow * ms_factor)), int(round(oh * ms_factor))
-            scaled_im = orig_image.resize((sw, sh), Image.Resampling.BICUBIC)
-            scaled_front = analyze_monochrome(scaled_im, neural_maps=None)
-            scaled = _read_once(scaled_im, scaled_front, adapter, geometry_only=True)
-            sb, sd = scaled[:2]
-            n_parts = len(sb) + len(sd)
-            n_terms = sum(len(b["stems"]) for b in sb) + sum(len(d["terminals"]) for d in sd)
-            # Reject implausible scales before allocating OCR crops.
-            mega_body = n_parts <= 6 and len(sd) <= 1 and any(len(b["stems"]) >= 30 for b in sb)
-            if (not _fragment_flood(sb, sd) and not mega_body
-                    and 1.5 <= n_terms / max(1, n_parts) <= 25):
-                alt = _read_once(
-                    scaled_im, scaled_front, adapter, batch_size=batch_size,
-                    ocr_adapter=ocr_adapter, region_check=region_check,
-                    gray_fallback=None, _allow_multiscale=False, prepared=scaled,
-                )
-            else:
-                alt = {}
-            alt_comps = alt.get("components", [])
-            alt_terms = alt.get("terminals", [])
-            alt_upper = {
-                c["ref"] for c in alt_comps
-                if (c.get("ref") or "")[:1].isupper()
-                and REF_RE.fullmatch(c.get("ref") or "")
-                and "_DUP" not in (c.get("ref") or "")
-            }
-            grp_counts: Counter[int] = Counter()
-            for t in alt_terms:
-                if t.get("group") is not None and not t.get("no_net"):
-                    grp_counts[int(t["group"])] += 1
-            est_pairs = sum(n * (n - 1) // 2 for n in grp_counts.values())
-            max_grp_deg = max(grp_counts.values(), default=0)
-            n_alt_c = len(alt_comps)
-            n_alt_t = len(alt_terms)
-            named_ratio = len(alt_upper) / max(1, n_alt_c)
-            terms_per_comp = n_alt_t / max(1, n_alt_c)
-            pairs_per_term = est_pairs / max(1, n_alt_t)
-            if (
-                (len(alt_upper) >= len(base_upper) + 3
-                 or (competing and len(alt_upper) > len(base_upper)
-                     and n_alt_t > len(terminals) and sum(grp_counts.values()) >= len(terminals)))
-                and named_ratio >= 0.45
-                and pairs_per_term <= 12.0
-                and max_grp_deg <= 30
-                and 1.5 <= terms_per_comp <= 25.0
-            ):
-                alt["coord_scale"] = 1.0 / ms_factor
-                return alt
-
-    return {
+    result = {
         "components": components,
         "terminals": terminals,
         "framed_labels": framed_entries,
         "supply_tips": supply_tips,
         "supply_boxes": supply_boxes,
         "label_candidates": label_candidates,
-        "all_texts": text_entries,
+        "all_texts": text_entries, "free_labels": free_labels, "direct_captions":direct_labels,
         "used_text_indices": used_text_indices,
         "review_flags": review_flags,
         "gray_fallback_used": fallback_used,
         "front": front,
     }
+
+
+    if _allow_multiscale and not fallback_used and front.get("layer_mode"):
+        from local_review import recover_cluster
+        return recover_cluster(image, result, adapter, ocr_adapter, batch_size, region_check)
+    return result
+

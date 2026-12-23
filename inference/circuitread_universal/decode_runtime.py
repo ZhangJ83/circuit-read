@@ -18,29 +18,60 @@ def _clear(decoder):
         v.zero_()
 
 
+def _pair_syntax(tok, prompts):
+    """Force only structural tokens while the model chooses both field contents."""
+    if not prompts or not all('"task":"component_value"' in p for p in prompts):
+        return None
+    pieces = ('","', 'value', '":"', '"}', '",', '"]')
+    ids = [tok.convert_tokens_to_ids(p) for p in pieces]
+    if any(i is None or tok.convert_ids_to_tokens(i)!=p for i,p in zip(ids,pieces)):
+        return None
+    comma, key, colon, close, array, bracket = ids
+    def constrain(seq, token):
+        if not seq:
+            return token
+        if seq[-1]==close:
+            return 2
+        if comma not in seq:
+            return token
+        offset = len(seq)-seq.index(comma)
+        if offset==1:
+            return key
+        if offset==2:
+            return colon
+        if token in (comma, array, bracket):
+            return close
+        return token
+    return constrain
+
+
 @torch.inference_mode()
 def decode(reader, encoded, prompts, cap):
     from fast_decode import SingleToken, prefill, pause_if_hot, fast_batch
 
     model = reader.model
     size = len(encoded)
-    if size < 4 or size > 16 or cap > 192:
+    syntax = _pair_syntax(model.tok, prompts)
+    if (size < 4 and syntax is None) or size > 16 or cap > 192:
         return fast_batch(model, encoded, prompts, cap, context_size=model.context)
     pause_if_hot()
     tokens, cache, positions, mask, lengths = prefill(model, encoded, prompts)
     width = mask.size(1)
-    if width + cap > min(512, model.context):
+    capacity = min(512, model.context)
+    if syntax is not None:
+        capacity = min(model.context, max(capacity, width+cap))
+    if width + cap > capacity:
         del cache
         return fast_batch(model, encoded, prompts, cap, context_size=model.context)
 
     decoder = getattr(reader, "_greedy_graph", None)
-    if decoder is None or decoder.b != size:
+    if decoder is None or decoder.b != size or decoder.max_len < capacity:
         # Avoid evicting the full-batch graph for a short final batch.
-        keep = decoder is None or decoder.b < size
+        keep = capacity<=512 and (decoder is None or decoder.b < size)
         if keep:
             reader._greedy_graph = None
             del decoder
-        decoder = SingleToken(model, cache, tokens, positions, mask, min(512, model.context) - width)
+        decoder = SingleToken(model, cache, tokens, positions, mask, capacity - width)
         decoder.capture()
         if keep:
             reader._greedy_graph = decoder
@@ -65,6 +96,11 @@ def decode(reader, encoded, prompts, cap):
             for i, token in enumerate(tokens[:, 0].tolist()):
                 if flags[i]:
                     continue
+                if syntax is not None and step:
+                    allowed = syntax(sequences[i], token)
+                    if allowed != token:
+                        decoder.token[i, 0] = allowed
+                        token = allowed
                 if token == 2:
                     flags[i] = "end"
                     continue

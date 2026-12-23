@@ -35,17 +35,18 @@
 
 ## Mini Bench
 
-**CircuitRead-Bench validation results.** CircuitRead 1.0 uses the solver listed as **CircuitRead v15.5** on the [leaderboard](https://github.com/ZhangJ83/circuit-read-bench/blob/fcc26dbce95b4f626c77f0cfc233736a84827557/README.md#验证集排行榜).
+**CircuitRead-Bench validation results.** CircuitRead v16.0 pairs the `fusion12` universal solver with `v16_instance_unet_best.pt` and `CircuitRead-1.6-Mix` (trained on 4,082 real schematics across 3,430 independent repositories).
 
 | Model | Harness | Valid JSON | Overall (95% CI) |
 | :--- | :--- | ---: | ---: |
-| **CircuitRead 1.0** | Dedicated Pipeline | N/A | **85.62 [77.63, 90.97]** |
+| **CircuitRead v16.0** | Dedicated Pipeline | 100% | **86.29** (v16-11b: `86.18 [78.55, 91.48]`) |
+| CircuitRead v15.5 | Dedicated Pipeline | 100% | 85.62 [77.63, 90.97] |
 | DeepSeek-V4.1-Flash | DeepSeek Harness | 100% | 60.42 [47.19, 72.68] |
 | Tencent Hunyuan Hy4 Flash | WorkBuddy AI | 100% | 36.69 [18.63, 50.85] |
 
-We used this validation set to tune CircuitRead. The scores compare systems with different inference setups and should be read separately from the [held-out test results](docs/BENCHMARKS.md). See the [full breakdown](https://github.com/ZhangJ83/circuit-read-bench/blob/fcc26dbce95b4f626c77f0cfc233736a84827557/README.md#验证集排行榜) for all eight metrics and evaluation settings.
+We used this validation set to tune CircuitRead. The scores compare systems with different inference setups and should be read separately from the [held-out test results](docs/BENCHMARKS.md). See the [full breakdown](docs/LEADERBOARD.md) and [official leaderboard](https://github.com/ZhangJ83/circuit-read-bench/blob/fcc26dbce95b4f626c77f0cfc233736a84827557/README.md#验证集排行榜) for all eight metrics and evaluation settings.
 
-On 27 [held-out test pages](docs/BENCHMARKS.md), CircuitRead scored 78.44% micro-F1 for component references and 22.89% for pin-to-pin connections. No page was fully correct.
+On 27 [held-out test pages](docs/BENCHMARKS.md) (`test27_blind`, 0 errors, 33.0 s/page on RTX 4060), CircuitRead v16.0 scored **56.76 Overall** (`82.95%` component refs, **`37.74%` pin-to-pin electrical pairs** [up from `22.89%` in v15.5], and **`65.62%` coordinate pairs** [up from `48.61%`]), alongside **61.26** on 50 unseen real repositories (`+18.45`) and **76.70 / 76.70** on `external2` / `+120°` hue rotation. No held-out page was fully correct.
 
 ## Output Format
 
@@ -66,7 +67,7 @@ python demo/app.py
 
 ```sh
 python -m pip install ".[inference]"
-python huggingface/verify_weights.py weights --only CircuitRead-1.4-Mix --only v14_instance_unet_best.pt
+python huggingface/verify_weights.py weights --only CircuitRead-1.6-Mix --only v16_instance_unet_best.pt
 circuitread board.png --geom-routes all --batch 4 --svg --bom --spice --out results
 ```
 

@@ -1,35 +1,34 @@
-# CircuitRead Universal v14
+# CircuitRead Universal v16.0
 
-**v15 inference update.** This model card describes the unchanged v14 checkpoints. See the [v15 evaluation](docs/BENCHMARKS.md) for results with the new solver.
+The frozen **CircuitRead v16.0** release pairs **CircuitRead-1.6-Mix** (913.9M full-parameter VLM) with **v16_instance_unet_best.pt** (30.76M-parameter ten-channel geometry & instance-offset U-Net) and the `fusion12` universal solver (`eval_universal.py --lint` PASS). See [docs/BENCHMARKS.md](docs/BENCHMARKS.md) and [docs/LEADERBOARD.md](docs/LEADERBOARD.md) for complete evaluation results. Use outputs as drafts for engineering review and verify connectivity and component identity before downstream simulation or layout.
 
-The frozen reader combines **CircuitRead-1.4-Mix** with a 30.76M-parameter ten-channel geometry network. Use the output as a draft for manual review. Verify connectivity and component identity before downstream use.
-
-## Local assets
+## Local assets (SHA-256 manifests)
 
 | Asset | Bytes | SHA-256 |
 |---|---:|---|
-| 1.0-Mix | 1,841,030,184 | `eb3292b253f036a3a0931b17981f5ec58cb94ff9e9905601a25da3774e7d8d92` |
-| CircuitRead-1.4-Mix | 1,841,030,595 | `bd345c582b157ebf041dfb25889402dd46f33beeea7fbe7d501f34e83cdc3dee` |
-| 1218-0333 | 1,841,929,407 | `bca90b4f331e2bbcef427445a19cdf16da28441c40f2a0e47b86d0ea78ca5b10` |
-| v14_instance_unet_best.pt | 123,088,698 | `ea9fd65f6106270f74522e072dba6ac5d5b0fed239232ec92415712d6afc10c5` |
+| **CircuitRead-1.6-Mix** | 1,841,135,809 | `e7587c0cb1ce5883431f57266f78a500071dfd30631e3bffa7120bb068857c7e` |
+| **v16_instance_unet_best.pt** | 123,079,264 | `7bd02bb3a1c13be1c589823741646e4c719f7902c855add73086d356d6c3e6e7` |
+| CircuitRead-1.4-Mix (legacy) | 1,841,030,595 | `bd345c582b157ebf041dfb25889402dd46f33beeea7fbe7d501f34e83cdc3dee` |
+| v14_instance_unet_best.pt (legacy) | 123,088,698 | `ea9fd65f6106270f74522e072dba6ac5d5b0fed239232ec92415712d6afc10c5` |
+| 1.0-Mix (legacy) | 1,841,030,184 | `eb3292b253f036a3a0931b17981f5ec58cb94ff9e9905601a25da3774e7d8d92` |
 
-For VLM bundles the table lists the checkpoint identifier from release metadata. The per-file manifests contain SHA-256 digests of the actual files. The geometry digest covers the checkpoint file. Bundles include executable Python. Verify provenance before loading. This repository distributes code and checksums only.
+For VLM bundles the table lists the checkpoint digest from `release.json`, and `huggingface/<bundle>.manifest.json` stores per-file SHA-256 digests verified by `huggingface/verify_weights.py`. Bundles include executable Python; verify provenance before loading. This repository distributes code and checksums only (no weight binaries).
 
-## Training and selection
+## v16.0 Training and zero-leakage firewall
 
-The geometry network used 396 vector sources, dense pin oversampling and random scale changes. The 913,865,096-parameter CircuitRead model was post-trained from 1.0-Mix on isolated fields and component contexts. Training, validation and sealed data were separated by the preparation firewall. Undisclosed upstream pretraining data could not be audited.
+- **Real multi-repository dataset**: Expanded from the single-cluster v14 source pool to **4,082 unique real schematics across 3,430 independent open-source repositories** (4,064 dense 10-channel targets at `1,024` px and 300,000 real multi-repository OCR crops).
+- **8-layer zero-leakage firewall**: Verified **0 retained matches** against all 49 held-out reference pages (20 validation, 27 sealed test, 2 external) across `dHash <= 4`, filename, native SHA-256, origin, PNG, project aliases, SVG, and 4-round canonical topology.
+- **Geometry frontend (`v16_instance_unet_best.pt`)**: 23,000 BF16 updates at `1,024` px with dense-pin oversampling and vector crossing repair, reaching **91.68%** wire Dice, **77.70%** crossing Dice, and **72.25%** pin-tip Dice on 50 independent unseen repositories (`val50_real_unseen`).
+- **VLM reader (`CircuitRead-1.6-Mix`)**: 12,500 BF16 full-parameter updates across 200k augmented multi-repo fields, 50k clean replays, and 50k component contexts:
 
-| Held-out crop task | n | 1.0-Mix | 1.4-Mix |
+| Unseen 50-repo OCR mode | n | v14 (`1.4-Mix`) | **v16 (`1.6-Mix`)** |
 |---|---:|---:|---:|
-| dark | 512 | 83.59% | 95.70% |
-| gray | 512 | 85.35% | 96.09% |
-| color | 512 | 87.30% | 96.68% |
-| rotated | 512 | 54.10% | 95.31% |
-| jpeg | 512 | 82.23% | 95.51% |
-| context | 512 | 0.00% | 62.70% |
-
-These are exact generated JSON matches. Context requires a complete reference, value and ordered list of pin numbers. The JPEG probe recompresses a subset, so rows are not independent. The protocol requires broad held-out improvements to replace the OCR reader. The selected candidate is a 2,400-step full-parameter rehearsal run initialized from a blend of 45% step 4,000 and 55% 1.0-Mix.
+| Color | 300 | 91.00% | **97.67%** |
+| Grayscale | 300 | 90.00% | **97.67%** |
+| Dark mode | 300 | 91.67% | **97.00%** |
+| Rotated pins (90°/270°) | 293 | 94.54% | **97.95%** |
+| JPEG-80 | 300 | 92.00% | **97.67%** |
 
 ## Limitations
 
-The native source pool is concentrated in a small number of design families. Small symbols, nearby text, rotations and ambiguous crossings can still cause merged components, missing terminals or false connections. A valid SVG encodes the predicted graph and can disagree with the drawing. Checkpoint distribution rights require separate review.
+Real training data remains predominantly KiCad-rendered vector schematics with domain-randomized styling. Ultra-dense 80–400 pin unfamiliar boards, hand-drawn sketches, distorted camera photos, and non-KiCad native proprietary formats can still exhibit missing terminals or false merges. Checkpoint distribution rights require separate review.

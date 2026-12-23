@@ -11,7 +11,7 @@ def plate_pairs(gray, scale):
     ch = scale.char_h
     stroke = scale.stroke_w
     ink = (gray < scale.bg_level - max(30, 2.5 * scale.bg_mad)).astype(np.uint8)
-    kernel = np.ones((1, max(5, round(1.4 * ch)) | 1), np.uint8)
+    kernel = np.ones((1, max(scale.px(5), round(1.4 * ch)) | 1), np.uint8)
     for trans in (False, True):
         m = ink.T if trans else ink
         bars = cv2.morphologyEx(m, cv2.MORPH_OPEN, kernel)
@@ -35,7 +35,7 @@ def plate_pairs(gray, scale):
                 if m[mid, col - tol : col + tol + 1].any():
                     continue
                 straight = m[:, col - tol : col + tol + 1].any(1)
-                n = max(4, round(0.85 * ch))
+                n = max(scale.px(4), round(0.85 * ch))
                 if (
                     a < n
                     or b + n >= len(straight)

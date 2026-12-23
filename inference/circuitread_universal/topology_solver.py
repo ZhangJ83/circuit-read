@@ -64,6 +64,9 @@ def assemble_circuit(
     links = bridge_occlusions(front, terminals, components)
     from stub_links import continuous_links, consolidate
     clusters = consolidate(continuous_links(front, terminals, components), terminals)
+    from layout_evidence import outline_groups
+    from instance_solver import predictions
+    unsupported = outline_groups(wires, terminals, predictions(front), scale)
     if provider is not None and hasattr(provider,"instances"):
         provider.instances = None
     comp_refs = {c["ref"] for c in components}
@@ -81,7 +84,7 @@ def assemble_circuit(
 
     review_flags = list(discovered["review_flags"])
 
-    attach_tol = max(10.0, 0.75 * scale.char_h)
+    attach_tol = max(scale.px(10), 0.75 * scale.char_h)
 
     # 1. Ensure every terminal is mapped to a wire group if touching any wire segment
     for t in terminals:
@@ -172,12 +175,12 @@ def assemble_circuit(
     # Resolve each peak to its wire group once; labels near a peak inherit that group even
     # when the text box itself does not touch any wire segment.
     peak_groups: list[tuple[float, float, int]] = []
-    peak_tol = max(10.0, 0.8 * scale.char_h)
+    peak_tol = max(scale.px(10), 0.8 * scale.char_h)
     for ap in front.get("attachment_points", []):
         g = _attach_point_to_wire(ap["x"], ap["y"], wires, peak_tol)
         if g is not None:
             peak_groups.append((ap["x"], ap["y"], g))
-    peak_r = max(26.0, 2.4 * scale.char_h)
+    peak_r = max(scale.px(26), 2.4 * scale.char_h)
 
     def _nearest_peak_group(cx: float, cy: float, box: list[float] | None = None) -> int | None:
         best_g = None
@@ -217,6 +220,14 @@ def assemble_circuit(
             group_labels[g].add(t["text"])
             label_scopes[t["text"]]="power"
             used_label_ids.add(t["idx"])
+
+    # Single best wire end per caption, after explicit symbols and frames.
+    for idx,g,name,power,cost in sorted(discovered.get("free_labels",()), key=lambda t:t[-1]):
+        if idx in used_label_ids or group_labels.get(g) or name in comp_refs or name in comp_values:
+            continue
+        group_labels[g].add(name)
+        label_scopes.setdefault(name,"power" if power else "local")
+        used_label_ids.add(idx)
 
     # (c) Class 3 — wire-adjacent local net labels: an unassigned text box PARALLEL to a
     # straight wire segment, perpendicular distance <= 0.65*char_h, longitudinal overlap
@@ -304,6 +315,8 @@ def assemble_circuit(
         group_labels[group].add(caption)
         label_scopes.setdefault(caption, "local")
 
+    from lead_captions import bind_floating
+    bind_floating(discovered,group_labels,label_scopes,scale.char_h)
     # 3. Resolve conflicting labels on the same physical wire group
     resolved_group_name: dict[int, str] = {}
     resolved_group_scope: dict[int, str] = {}
@@ -389,11 +402,26 @@ def assemble_circuit(
             resolved_group_name[g] = label
             resolved_group_scope[g] = scope
 
+    from rail_solver import reconcile_symbol_names
+    reconcile_symbol_names(resolved_group_name, resolved_group_scope, discovered["supply_tips"],
+                           discovered["all_texts"], framed_names, terminals)
+
     # Use a root-qualified path for sheet-local signals. Preserve the
     # printed spelling of global labels, explicit paths and power rails.
     for group,name in list(resolved_group_name.items()):
         if resolved_group_scope.get(group)=="local" and not name.startswith(("/", "#")):
             resolved_group_name[group]="/"+name
+
+    # Only abstain on an unverified anonymous connection. A supported
+    # printed label or explicit supply still takes precedence.
+    for group in sorted(unsupported):
+        if not resolved_group_name.get(group, "#").startswith("#"):
+            continue
+        for t in terminals:
+            if t.get("group")==group:
+                t.update(group=None, no_net=True)
+        review_flags.append(dict(code="unverified_outline",target=str(group),
+                                 detail="Symbol outline lacks wire support across contacts"))
 
     # 4. Direct pin-to-pin contact fallback (for touching terminals without intermediate wire segment)
     direct_parent = list(range(len(terminals)))
@@ -409,7 +437,7 @@ def assemble_circuit(
         if ri != rj:
             direct_parent[rj] = ri
 
-    pin_touch_tol = max(8.0, 0.55 * scale.char_h)
+    pin_touch_tol = max(scale.px(8), 0.55 * scale.char_h)
     for i in range(len(terminals)):
         if terminals[i]["group"] is not None or terminals[i].get("no_net"):
             continue
@@ -543,20 +571,22 @@ def assemble_circuit(
                        f"ink_coverage={ink_ratio:.4f} — extraction collapsed on a non-empty page"),
         })
 
-    coord_scale = float(discovered.get("coord_scale", 1.0))
-    if abs(coord_scale - 1.0) > 1e-6:
+    if "coord_origin" in discovered:
+        origin, ratio = discovered["coord_origin"], discovered["coord_ratio"]
+        def restore(xy):
+            return [round(start + factor * value, 2)
+                    for start, factor, value in zip(origin, ratio, xy)]
         for c in clean_components:
-            c["center"] = [round(float(c["center"][0]) * coord_scale, 2),
-                           round(float(c["center"][1]) * coord_scale, 2)]
-        for t in final_terminals:
-            t["xy"] = [round(float(t["xy"][0]) * coord_scale, 2),
-                       round(float(t["xy"][1]) * coord_scale, 2)]
+            c["center"] = restore(c["center"])
+        for terminal in final_terminals:
+            terminal["xy"] = restore(terminal["xy"])
         for net in nets:
-            for ep in net["endpoints"]:
-                ep["xy"] = [round(float(ep["xy"][0]) * coord_scale, 2),
-                            round(float(ep["xy"][1]) * coord_scale, 2)]
+            for endpoint in net["endpoints"]:
+                endpoint["xy"] = restore(endpoint["xy"])
 
-    return {
+    from invariants import finalize
+    from consensus import reconcile
+    graph = finalize(reconcile({
         "metadata": {
             "source": source_name,
             "size": [int(image_size[0]), int(image_size[1])],
@@ -568,4 +598,9 @@ def assemble_circuit(
         "terminals": final_terminals,
         "nets": nets,
         "review_flags": review_flags,
-    }
+    }))
+
+    from contact_banks import confirm_rail_nodes, printed_pair_order
+    printed_pair_order(graph, discovered["all_texts"])
+    return confirm_rail_nodes(graph,front,discovered)
+

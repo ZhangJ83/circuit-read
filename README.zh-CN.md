@@ -35,17 +35,18 @@
 
 ## Mini Bench
 
-**CircuitRead-Bench 验证集结果。** CircuitRead 1.0 使用的求解器在[排行榜](https://github.com/ZhangJ83/circuit-read-bench/blob/fcc26dbce95b4f626c77f0cfc233736a84827557/README.md#验证集排行榜)中记为 **CircuitRead v15.5**。
+**CircuitRead-Bench 验证集结果。** CircuitRead v16.0 采用 `fusion12` 通用求解器与基于 3,430 个独立真实仓库（4,082 页）训练的 `v16_instance_unet_best.pt` / `CircuitRead-1.6-Mix`（前代基线在[排行榜](https://github.com/ZhangJ83/circuit-read-bench/blob/fcc26dbce95b4f626c77f0cfc233736a84827557/README.md#验证集排行榜)中记为 **CircuitRead v15.5**）。
 
 | 模型 | 评测方式 | JSON 合法率 | 综合得分（95% 置信区间） |
 | :--- | :--- | ---: | ---: |
-| **CircuitRead 1.0** | Dedicated Pipeline | N/A | **85.62 [77.63, 90.97]** |
+| **CircuitRead v16.0** | Dedicated Pipeline | 100% | **86.29**（v16-11b: `86.18 [78.55, 91.48]`） |
+| CircuitRead v15.5 | Dedicated Pipeline | 100% | 85.62 [77.63, 90.97] |
 | DeepSeek-V4.1-Flash | DeepSeek Harness | 100% | 60.42 [47.19, 72.68] |
 | Tencent Hunyuan Hy4 Flash | WorkBuddy AI | 100% | 36.69 [18.63, 50.85] |
 
-我们曾使用该验证集调优 CircuitRead。各系统的推理设置不同，表中分数应与独立测试集结果分开解读。[查看全部八项指标和评测设置](https://github.com/ZhangJ83/circuit-read-bench/blob/fcc26dbce95b4f626c77f0cfc233736a84827557/README.md#验证集排行榜)。
+我们曾使用该验证集调优 CircuitRead。各系统的推理设置不同，表中分数应与独立测试集结果分开解读。[查看完整指标与排行榜](docs/LEADERBOARD.md) · [官方榜单](https://github.com/ZhangJ83/circuit-read-bench/blob/fcc26dbce95b4f626c77f0cfc233736a84827557/README.md#验证集排行榜)。
 
-在 27 页[独立测试集](docs/BENCHMARKS.md)上，元件位号与引脚连接识别的 Micro-F1 分别为 78.44% 和 22.89%，尚无整页完全正确的结果。
+在 27 页[独立封印测试集](docs/BENCHMARKS.md)上，CircuitRead v16.0 综合得分达 **56.76**（0 错、33.0 s/页），元件位号、引脚电气连接与坐标连接的 Micro-F1 分别为 **82.95%**、**37.74%**（较 v15.5 22.89% 命中近翻倍）和 **65.62%**（较 48.61% +17.01 pt）；在 50 个未见真实仓库上达 **61.26**（+18.45），外部未见集及 +120° 色相旋转均为 **76.70**，尚无整页完全正确的结果。
 
 ## 输出格式
 
@@ -66,7 +67,7 @@ python demo/app.py
 
 ```sh
 python -m pip install ".[inference]"
-python huggingface/verify_weights.py weights --only CircuitRead-1.4-Mix --only v14_instance_unet_best.pt
+python huggingface/verify_weights.py weights --only CircuitRead-1.6-Mix --only v16_instance_unet_best.pt
 circuitread board.png --geom-routes all --batch 4 --svg --bom --spice --out results
 ```
 

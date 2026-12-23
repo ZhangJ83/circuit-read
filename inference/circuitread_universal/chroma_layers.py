@@ -720,5 +720,22 @@ def _self_test() -> None:
     print("chroma_layers hue-invariance self-test PASSED (roles + masks invariant under hue rotation)")
 
 
+def canonical_bands(image: Image.Image) -> Image.Image:
+    """Order input bands by observed page brightness, preserving within-page contrast.
+
+    This applies one permutation to the full raster. No individual pixel
+    decides a layer role. Equal means keep their original stable order.
+    """
+    if image.mode != "RGB":
+        return image
+    stride = max(1,min(image.size)//512)
+    sample = np.asarray(image)[::stride,::stride]
+    order = np.argsort(-sample.mean(axis=(0,1)), kind="stable")
+    if np.all(order==np.arange(len(order))):
+        return image
+    bands = image.split()
+    return Image.merge(image.mode,tuple(bands[i] for i in order))
+
+
 if __name__ == "__main__":
     _self_test()

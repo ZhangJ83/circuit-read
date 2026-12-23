@@ -1,0 +1,198 @@
+{
+  "__pycache__/cut.cpython-310.pyc": {
+    "bytes": 7283,
+    "sha256": "700ba978667085d2087ea20b7d7d722280ee939969dd6ed71acf4428e4a2583f"
+  },
+  "__pycache__/dfhp.cpython-310.pyc": {
+    "bytes": 14568,
+    "sha256": "8f3c0221adac0dddc877239ea01f54958b4f6114b10bc2c0b75628135e1ff16a"
+  },
+  "__pycache__/fast_decode.cpython-310.pyc": {
+    "bytes": 7597,
+    "sha256": "a7db78f7dc83218624ff7e025e063e551c3b247d115cc4255dcfb7bb82ac7bee"
+  },
+  "__pycache__/full_model.cpython-310.pyc": {
+    "bytes": 16877,
+    "sha256": "c2e9ab00f08dadf59b3e55519194cdbbd48fd722d9de4b88777db128bcf7d056"
+  },
+  "__pycache__/model.cpython-310.pyc": {
+    "bytes": 11723,
+    "sha256": "091ae5a9c6a0745f013d81d517cb62e75eac9728678d4a009236becf2cc9cd07"
+  },
+  "__pycache__/pipeline.cpython-310.pyc": {
+    "bytes": 12712,
+    "sha256": "08d3f280e830dec4dfa13157873462e2fa3ba5846bf2023833b4030f27afd906"
+  },
+  "__pycache__/predict.cpython-310.pyc": {
+    "bytes": 12288,
+    "sha256": "e65652d656ecb8c6d9e8a4c9c386f058c3eecfaf9e548e95bd00d8869170e479"
+  },
+  "__pycache__/read_trained.cpython-310.pyc": {
+    "bytes": 6739,
+    "sha256": "60316c5ea85904c96dffb344911f26ffb26a993f3b239e0fc63ec6efdb0aad44"
+  },
+  "__pycache__/sparse1280.cpython-310.pyc": {
+    "bytes": 8331,
+    "sha256": "dbbae7b7293bea065a65fb7bbb85c0d3f5f886d579610dc7685f1fb89faac75c"
+  },
+  "__pycache__/thermal.cpython-310.pyc": {
+    "bytes": 1564,
+    "sha256": "5c8a86c0bec5423631dd718500d934c5c37528bc7a991be3f0bebe62ff82f85f"
+  },
+  "__pycache__/verify_full.cpython-310.pyc": {
+    "bytes": 5530,
+    "sha256": "a01553516cb1b6e4dca30b55fafadf11eca7c3e64146101cb1b4dda98e05d7e2"
+  },
+  "assisted_inventory.py": {
+    "bytes": 4638,
+    "sha256": "0b9de5dfbb1287cf9ae3188b3114966020c6873a2e1bf91371d1824dd6bb67a2"
+  },
+  "backbone/added_tokens.json": {
+    "bytes": 25435,
+    "sha256": "d6c4f5455c5a5f4fe27fc12fcb48e1823829ace3cf43c64fd9f08199e0c91a73"
+  },
+  "backbone/chat_template.jinja": {
+    "bytes": 1474,
+    "sha256": "2f27812dab7f333e471884e0c803d807f11953d5453140dfb1aaba234f872bc8"
+  },
+  "backbone/config.json": {
+    "bytes": 2155,
+    "sha256": "7dc0128ff592e66934f0894d894fef61a960a9446995801ff98c895b77c0c7f3"
+  },
+  "backbone/generation_config.json": {
+    "bytes": 133,
+    "sha256": "f688e88f7f102d267e2d4b774b521f019f92ad279ad4b9cfbf7d1fd9f6abd28c"
+  },
+  "backbone/model.safetensors": {
+    "bytes": 1811285472,
+    "sha256": "73e3001c11ff3c86cdf29448fb887b385953d250dc50221a9ef9626b5e652d84"
+  },
+  "backbone/special_tokens_map.json": {
+    "bytes": 1152,
+    "sha256": "215bf3a1b155fafe3497f8790bedf280af92d29c2f0286c2f87a5c78baff8f7c"
+  },
+  "backbone/tokenizer.json": {
+    "bytes": 11189060,
+    "sha256": "c8a215a59183d0d0781adc33bacd3ce6162716f7fd568fb30234a74d69803a7d"
+  },
+  "backbone/tokenizer.model": {
+    "bytes": 1614363,
+    "sha256": "34ef7db83df785924fb83d7b887b6e822a031c56e15cff40aaf9b982988180df"
+  },
+  "backbone/tokenizer_config.json": {
+    "bytes": 186948,
+    "sha256": "60a639c9e6933f4b4f14fa53a57bc15eb3d14ea6909637577582c27975d37c23"
+  },
+  "backbone/UPSTREAM.md": {
+    "bytes": 33333,
+    "sha256": "fa140e6b92812e1d967c47efd97e2187c54332bd6eb861ebd7ed91aa198e2b88"
+  },
+  "component_reader.py": {
+    "bytes": 3394,
+    "sha256": "fc72fb92d3ee6062b32148d44cd28ed52d5773385c42d77e6151ba8add7de769"
+  },
+  "contact_queries.py": {
+    "bytes": 1147,
+    "sha256": "0d5cd5d7c15cbafbb2f389953bd38eaa02661f653b227ce7987aff98a28234f1"
+  },
+  "cr1_sections.py": {
+    "bytes": 4725,
+    "sha256": "b4c82d9978d35aa603cda4a81741d1ab445e8faba7596c8e8be8c835544a6bdd"
+  },
+  "cut.py": {
+    "bytes": 4237,
+    "sha256": "ba657bc530a97cd28bdba199786fa2896a8a21b5921bb275909f4c71b7947984"
+  },
+  "dfhp.py": {
+    "bytes": 13193,
+    "sha256": "a228001f5ecea7fd4d3b67d696e11ad94b4ff506cd4b13e6d078927bbf259f80"
+  },
+  "fast_decode.py": {
+    "bytes": 7042,
+    "sha256": "47901bf3c3d456fd1472750e767798b1265b9ab77d45c2b94dd4120e0aad48a1"
+  },
+  "fields.py": {
+    "bytes": 7658,
+    "sha256": "a6a6cd3e033c48a13c37dce15ab9d8c5ce50e27483e75f617b0ccf280d3977dc"
+  },
+  "full_model.py": {
+    "bytes": 17485,
+    "sha256": "c764978152d4cc26bf6d8b51398123ab6f0c0254141564036e4cd65a5a6ee489"
+  },
+  "inspect_sheet.py": {
+    "bytes": 5608,
+    "sha256": "4cef2334b4f04d95222fc2487afabf684611f1dec75d480c92737733df8791ce"
+  },
+  "model.py": {
+    "bytes": 10262,
+    "sha256": "6f002d9151dd415baef4ca3087760eb9825094e413e3d9227c6a7d0726f7b441"
+  },
+  "netlist_decode.py": {
+    "bytes": 5534,
+    "sha256": "33c2aa554f225f1f7790d029ca402f61a7805c43de24c0db562912bf082cbddb"
+  },
+  "pipeline.py": {
+    "bytes": 10799,
+    "sha256": "9ad7fc75f62738f5bd208998980e0ae2a4f258b8d2b8657e80f7e7a675f7fe9a"
+  },
+  "power_tags.py": {
+    "bytes": 7115,
+    "sha256": "c9531852d5c4f06f9dea8f17645ed1396492b6f72db2c2f052514fe4e634c2d9"
+  },
+  "predict.py": {
+    "bytes": 9948,
+    "sha256": "c41228ac1f77ec932ecd11fd613b65c4511b3e010ad06d50ac3daa070471b75d"
+  },
+  "read_trained.py": {
+    "bytes": 7092,
+    "sha256": "5c7506a3c287183a4d863665f9c9de3ceaf74bd41b26d48ce7c7dc47445d8aad"
+  },
+  "release.json": {
+    "bytes": 5235,
+    "sha256": "8bdeaa1f51e82b05d0f7bb4fed6cf96a17356de4ed4401625df88c083389e552"
+  },
+  "requirements.txt": {
+    "bytes": 63,
+    "sha256": "9227c2a86c6ec866f4dfdd01007a40609acd80a01b0add16ed4c1f7434f0f31e"
+  },
+  "review_inventory.py": {
+    "bytes": 980,
+    "sha256": "6ab7775c1539cdc2e2c5b4bb01c079789160a70c45dafeaa4cc54214e30db7a5"
+  },
+  "sheet_view.py": {
+    "bytes": 1370,
+    "sha256": "d5f9c60b966c9004a2c13e667941a5f3cb01b8c7c3f00acac97bf325db7d20dc"
+  },
+  "sparse1280.py": {
+    "bytes": 9234,
+    "sha256": "a35af73aa90384a98a3233d017882dc65e80dd62435748358bab74073cd0f563"
+  },
+  "terminal_reader.py": {
+    "bytes": 2472,
+    "sha256": "ef159765c241cbcf06fb46c9c1a1357d1ea9b4b038c39af6b6209ac05cf8cc22"
+  },
+  "thermal.py": {
+    "bytes": 1015,
+    "sha256": "0036ca24ab05bad84f43f1b1acff153cb1c1c43b57cfd98decc09667df1e5be4"
+  },
+  "topology.safetensors": {
+    "bytes": 16536416,
+    "sha256": "fbc4abbb044ef9c29d12205653c92dbb8a1a79a234b955a20dc74042f0976969"
+  },
+  "verify_full.py": {
+    "bytes": 4973,
+    "sha256": "61bb25c839cc01fb6a70022dd8f33447111a37029ee05c208f999f6dd03edeaa"
+  },
+  "visible_contacts.py": {
+    "bytes": 2483,
+    "sha256": "fc410d808c33c1ba0b9e5a42f41c6f55b4ecd382ae89362aa972e016a371e8d6"
+  },
+  "wire_groups.py": {
+    "bytes": 2196,
+    "sha256": "1af2f3607da53ff907a6e6b248d7a00278ed9480836ea1ee221a3ac6d1d95bc9"
+  },
+  "wire_image.py": {
+    "bytes": 4758,
+    "sha256": "f0a20d771a1121475425928b7ecb4cf443363a942c33f1abc402bf384249bb4c"
+  }
+}

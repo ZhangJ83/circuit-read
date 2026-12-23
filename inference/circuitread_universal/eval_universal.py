@@ -63,7 +63,7 @@ FORBIDDEN_LITERALS = (
     "AMS1117", "TXS0108", "MAX31855", "Adafruit", "Fujitsu_FTR", "kicad_sym",
     "kicad.zip", "A90000", "840000", "pixel_solver", "pixel_special", "pixel_parts",
 )
-GEOMETRY_MODULES = ("monochrome_front.py", "dual_discovery.py", "topology_solver.py", "layer_topology.py")
+GEOMETRY_MODULES = ("semantic_contacts.py", "lead_captions.py", "assignment.py", "page_units.py", "monochrome_front.py", "dual_discovery.py", "topology_solver.py", "layer_topology.py")
 UNSUPERVISED_COLOR_MODULES = ("chroma_layers.py",)
 
 
@@ -355,7 +355,7 @@ def _scale_gold_answer(gold_obj: dict[str, Any], factor: float) -> tuple[dict[st
 def load_suite_cases(suite_name: str, limit: int | None = None) -> list[dict[str, Any]]:
     cases = []
     if suite_name in ("dev20_color", "dev20_gray", "dev20_3072", "dev20_hue120",
-                      "dev20_scale075", "dev20_jpeg80"):
+                      "dev20_scale075", "dev20_jpeg80", "jpeg80", "low_sat_30", "dark_mode"):
         manifest = json.loads((BENCH_DIR / "validation.json").read_text(encoding="utf-8"))
         for entry in manifest:
             if entry.get("split") != "validation":
@@ -413,7 +413,13 @@ def transform_image_for_suite(image: Image.Image, suite_name: str) -> Image.Imag
     if suite_name == "dev20_scale075":
         w, h = image.size
         return image.convert("RGB").resize((int(round(w * 0.75)), int(round(h * 0.75))), Image.Resampling.BICUBIC)
-    if suite_name == "dev20_jpeg80":
+    if suite_name == "dark_mode":
+        from PIL import ImageOps
+        return ImageOps.invert(image.convert("RGB"))
+    if suite_name == "low_sat_30":
+        from PIL import ImageEnhance
+        return ImageEnhance.Color(image.convert("RGB")).enhance(.3)
+    if suite_name in ("dev20_jpeg80", "jpeg80"):
         import io
         buf = io.BytesIO()
         image.convert("RGB").save(buf, format="JPEG", quality=80)
@@ -509,12 +515,43 @@ def run_single_image(
     return parsed, md
 
 
+def begin_page(device):
+    """Measure inference with resident weights. CUDA allocations exclude external allocators."""
+    import torch
+    if str(device).startswith("cuda"):
+        torch.cuda.synchronize(device)
+        torch.cuda.reset_peak_memory_stats(device)
+    return time.monotonic()
+
+
+def finish_page(start, device, doc):
+    import torch
+    from invariants import validate
+    peak = 0.
+    if str(device).startswith("cuda"):
+        torch.cuda.synchronize(device)
+        peak = torch.cuda.max_memory_allocated(device) / 2**20
+    seconds = time.monotonic() - start
+    return dict(seconds=seconds, total_seconds=seconds, avg_seconds_per_page=seconds,
+                peak_vram_mb=peak, **validate(doc))
+
+
+def runtime_summary(pages, elapsed):
+    n = len(pages)
+    result = dict(total_seconds=elapsed, avg_seconds_per_page=elapsed/max(1,n),
+                  peak_vram_mb=max((p["peak_vram_mb"] for p in pages), default=0.),
+                  cem_count=sum(p["cem_count"] for p in pages), api_cost_cny=0.)
+    for field in ("valid_json", "schema_valid", "electrical_valid"):
+        result[field+"_rate"] = sum(p[field] for p in pages)/max(1,n)
+    return result
+
+
 def main(*, resident_adapter=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lint", action="store_true", help="Run static generality anti-overfit audit")
     parser.add_argument("--checkpoint", type=str, default="1.0-Mix")
     parser.add_argument("--suite", choices=["dev20_color", "dev20_gray", "dev20_3072", "dev20_hue120",
-                                            "dev20_scale075", "dev20_jpeg80", "external2", "external2_hue120",
+                                            "dev20_scale075", "dev20_jpeg80", "jpeg80", "low_sat_30", "dark_mode", "external2", "external2_hue120",
                                             "test27_blind"], default="dev20_color")
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--ids", type=str, default=None, help="Comma-separated page-ID subset (anchor iteration)")
@@ -656,14 +693,16 @@ def main(*, resident_adapter=None) -> int:
             if torch.cuda.is_available():
                 torch.cuda.empty_cache()
             continue
+        pt0 = begin_page(adapter.device)
         doc, md = run_single_image(im, f"{sid}.png", adapter, use_neural_maps=args.neural_maps, batch_size=args.batch,
                                    ocr_adapter=ocr_adapter, region_check=not args.no_region_check,
                                    gray_fallback=gray_fallback)
-        elapsed = round(time.monotonic() - pt0, 2)
+        timing = finish_page(pt0, adapter.device, doc)
+        elapsed = timing["seconds"]
         (out_dir / f"{sid}.md").write_text(md, encoding="utf-8")
         (out_dir / f"{sid}.json").write_text(json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8")
 
-        res: dict[str, Any] = {"seconds": elapsed, "components": len(doc["components"]), "terminals": len(doc["terminals"]), "nets": len(doc["nets"]),
+        res: dict[str, Any] = {**timing, "components": len(doc["components"]), "terminals": len(doc["terminals"]), "nets": len(doc["nets"]),
                                "gray_fallback": doc["metadata"].get("mode") == "universal-gray-fallback-v1"}
         if case["gold_graph"] is not None:
             sc = score_page_against_gold(doc, case["gold_graph"], case["grid"],
@@ -685,6 +724,11 @@ def main(*, resident_adapter=None) -> int:
             )
         else:
             print(f"[{sid}] {elapsed:5.1f}s | comps={res['components']} terms={res['terminals']} nets={res['nets']}", flush=True)
+        if "score" in res:
+            res["electrical_valid"] &= res["score"]["valid_electrical"]
+        res["cem_count"] = int(res.get("score", {}).get("strict_cem", 0))
+        for field in ("valid_json", "schema_valid", "electrical_valid"):
+            res[field+"_rate"] = float(res[field])
         page_results[sid] = res
         # Per-page host/VRAM hygiene: release the page's large objects and cyclic
         # frontend/discovery graphs so 20-page serial runs never accumulate into OOM.
@@ -725,6 +769,7 @@ def main(*, resident_adapter=None) -> int:
         "physical_exact": phys_pass,
         "metrics": {k: _f1_counts(*v) for k, v in agg.items()},
     }
+    summary.update(runtime_summary(list(page_results.values()), time.monotonic() - t0))
     (out_dir / "summary.json").write_text(json.dumps({"summary": summary, "pages": page_results}, ensure_ascii=False, indent=2), encoding="utf-8")
     print("\n=== SUMMARY ===")
     print(json.dumps(summary, ensure_ascii=False, indent=2))

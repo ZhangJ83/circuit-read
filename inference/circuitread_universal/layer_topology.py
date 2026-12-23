@@ -90,7 +90,7 @@ def layer_wire_paths(
     # Dust only: tiny isolated specks (never touches a real junction by size).
     n, lbl, stats, _ = cv2.connectedComponentsWithStats(work, connectivity=8)
     dust_area = max(6, int(round(scale.stroke_w ** 2)))
-    dust_dim = max(4, int(round(1.5 * scale.stroke_w)))
+    dust_dim = max(scale.px(4), int(round(1.5 * scale.stroke_w)))
     for i in range(1, n):
         x, y, bw, bh, area = stats[i].tolist()
         if area < dust_area and max(bw, bh) < dust_dim:
@@ -155,7 +155,7 @@ def layer_wire_paths(
             chains.append(walk(p, q))
 
     # Prune thinning spurs: dead-end branches shorter than ~stroke_w at a junction.
-    spur_max = max(3, int(round(1.1 * scale.stroke_w)))
+    spur_max = max(scale.px(3), int(round(1.1 * scale.stroke_w)))
     kept_chains: list[list[tuple[int, int]]] = []
     for ch in chains:
         if len(ch) - 1 < spur_max and (deg[ch[0]] >= 3 or deg[ch[-1]] >= 3) \
@@ -220,7 +220,7 @@ def layer_wire_paths(
     # Incident segments per junction node (endpoint within 1.5 px of the node).
     junctions: list[list[int]] = []
     crossings: list[list[int]] = []
-    end_tol = max(3, int(round(1.2 * scale.stroke_w)))
+    end_tol = max(scale.px(3), int(round(1.2 * scale.stroke_w)))
     # Measure the true wire half-width from the distance transform on the skeleton:
     # the stroke_w estimate alone under-sizes thin wires and makes plain crossings
     # pass the solder-dot threshold.
@@ -228,8 +228,8 @@ def layer_wire_paths(
     # A plain cross intersection reaches ~2.2-2.9x the median skeleton half-width in
     # distance transform; a solder dot blob reaches >=4x. Keep a clear margin above
     # the cross geometry so undotted crossings never conduct.
-    dot_thr = max(3.0, 3.2 * wire_half_w)
-    dot_r = max(3, int(round(2.5 * wire_half_w)) + 1)
+    dot_thr = max(.9 * scale.stroke_w, 3.2 * wire_half_w)
+    dot_r = max(scale.px(3), int(round(2.5 * wire_half_w)) + 1)
     half = max(1, int(round(wire_half_w)) + 1)
     # Pixel endpoints lie on the integer lattice. A radius of 1.5 pixels
     # covers exactly the surrounding 3 by 3 neighborhood. Preserve the
@@ -261,7 +261,7 @@ def layer_wire_paths(
             continue
         peak = max(float(dt[py, px]) for py, px in pix)
         is_dot = peak >= dot_thr
-        learned = d == 4 and junction_map is not None and crossing_map is not None
+        learned = d >= 4 and junction_map is not None and crossing_map is not None
         if not is_dot or (learned and peak < 1.15 * dot_thr):
             y_lo, y_hi = max(0, ny - dot_r), min(h, ny + dot_r + 1)
             x_lo, x_hi = max(0, nx - dot_r), min(w, nx + dot_r + 1)
@@ -269,15 +269,21 @@ def layer_wire_paths(
             yy, xx = np.ogrid[y_lo - ny : y_hi - ny, x_lo - nx : x_hi - nx]
             diag = (np.abs(xx) >= half) & (np.abs(yy) >= half) & (xx * xx + yy * yy <= dot_r * dot_r)
             coverage = float(patch[diag].mean()) if diag.any() else 0.
-            is_dot = is_dot or coverage >= .75
-            if learned and .45 <= coverage < .85:
-                window = np.s_[y_lo:y_hi, x_lo:x_hi]
-                joined = float(junction_map[window].max())
-                crossed = float(crossing_map[window].max())
-                if crossed > .55 and joined < .25:
-                    is_dot = False
-                elif joined > .65 and crossed < .25:
-                    is_dot = True
+            # Diagonal occupancy alone is ambiguous around touching outlines.
+            # Require an inscribed blob diameter of at least 1.8 strokes.
+            is_dot = is_dot or (coverage >= .75 and peak >= .9 * scale.stroke_w
+                               and peak >= 1.8 * wire_half_w)
+        if learned:
+            # A wide stroke can look like a dot, so test the neural
+            # crossing hypothesis even at visually dense four-way nodes.
+            radius = max(1, round(scale.stroke_w))
+            region = np.s_[max(0,ny-radius):ny+radius+1,max(0,nx-radius):nx+radius+1]
+            cross, join = float(crossing_map[region].max()), float(junction_map[region].max())
+            cuts = calibration or {}
+            if cross >= cuts.get("crossing", .7) and cross > join:
+                is_dot = False
+            elif join >= cuts.get("junction", .65) and join > cross:
+                is_dot = True
         if d == 3 or is_dot:
             # T-junctions always conduct; dotted crossings conduct fully.
             for si, _ in incident[1:]:
@@ -312,7 +318,7 @@ def layer_wire_paths(
     # Bounding-box rejection for both gap tests. Sorting candidate
     # indices preserves the union order and hence the wire IDs.
     cells = {}
-    cell = max(16, int(round(2 * scale.char_h)))
+    cell = max(scale.px(16), int(round(2 * scale.char_h)))
 
     def covering(segment, pad):
         x, y, u, v = segment
@@ -359,7 +365,7 @@ def layer_wire_paths(
 
     # Collinear gap bridging (skeleton corner breaks and wires interrupted by carved text).
     # Only collinear H/V ends join; perpendicular arms at an undotted crossing stay separate.
-    gap_tol = max(4, int(round(2.0 * scale.stroke_w)), int(round(0.25 * scale.char_h)))
+    gap_tol = max(scale.px(4), int(round(2.0 * scale.stroke_w)), int(round(0.25 * scale.char_h)))
 
     def _collinear_gap_ok(a: list[int], b: list[int]) -> bool:
         ax1, ay1, ax2, ay2 = a
@@ -405,8 +411,8 @@ def layer_wire_paths(
         v_idx = [i for i, (x1, y1, x2, y2) in enumerate(segments) if x1 == x2]
         for tb in bridge_boxes:
             bx0, by0, bx1, by1 = [int(round(v)) for v in tb["box"]]
-            pad_x = max(2, bx1 - bx0) + 2 * gap_tol
-            pad_y = max(2, by1 - by0) + 2 * gap_tol
+            pad_x = max(scale.px(2), bx1 - bx0) + 2 * gap_tol
+            pad_y = max(scale.px(2), by1 - by0) + 2 * gap_tol
             cand_h = []
             for i in h_idx:
                 x1, y1, x2, y2 = segments[i]
@@ -498,7 +504,7 @@ def layer_wire_paths(
             gids.append(g)
     points = np.asarray(pts, dtype=np.float32).reshape(-1, 2)
     wire_out = np.zeros((h, w), dtype=np.uint8)
-    thick = max(2, int(round(scale.stroke_w)))
+    thick = max(scale.px(2), int(round(scale.stroke_w)))
     for x1, y1, x2, y2 in segments:
         cv2.line(wire_out, (x1, y1), (x2, y2), 1, thick)
     return {
@@ -575,7 +581,7 @@ def _entities(symbol_mask: np.ndarray, front: dict[str, Any], scale: PageScale,
         if int(holes[y:v, x:u].sum()) >= 0.5 * box_area:
             sym[y:v, x:u] = False
 
-    merge_r = max(2, int(round(0.45 * scale.stroke_w))) if merge_r_override is None else max(1, merge_r_override)
+    merge_r = max(scale.px(2), int(round(0.45 * scale.stroke_w))) if merge_r_override is None else max(1, merge_r_override)
     k = 2 * merge_r + 1
     dil = cv2.dilate(sym.astype(np.uint8), np.ones((k, k), np.uint8))
     n, lbl, stats, _ = cv2.connectedComponentsWithStats(dil, connectivity=8)
@@ -641,10 +647,10 @@ def _core_bbox(e_mask: np.ndarray, scale: PageScale) -> list[int]:
     """True body core: fill closed interior, then strip thin protruding pin stems."""
     filled = binary_fill_holes(e_mask).astype(np.uint8)
     for frac in (0.8, 0.45):
-        k = _odd(max(5.0, frac * scale.char_h))
+        k = _odd(max(scale.px(5), frac * scale.char_h))
         core = cv2.morphologyEx(filled, cv2.MORPH_OPEN, np.ones((k, k), np.uint8))
         bb = _bbox_of(core > 0)
-        if bb is not None and (bb[2] - bb[0]) * (bb[3] - bb[1]) >= 16:
+        if bb is not None and (bb[2] - bb[0]) * (bb[3] - bb[1]) >= scale.area(16):
             return bb
     n, lbl, stats, _ = cv2.connectedComponentsWithStats(e_mask.astype(np.uint8), connectivity=8)
     if n > 1:
@@ -902,7 +908,7 @@ def parallel_terminal_rows(front, geom, calibration):
     mask = front["chroma"]["wire_mask"].astype(np.uint8)
     if not mask.any() or geom[0][mask > 0].mean() < calibration["wire"]:
         return None
-    span = _odd(max(3, 1.5 * ch))
+    span = _odd(max(scale.px(3), 1.5 * ch))
     line = np.ones((1, span), np.uint8)
     closed = (cv2.morphologyEx(mask, cv2.MORPH_CLOSE, line) |
               cv2.morphologyEx(mask, cv2.MORPH_CLOSE, line.T))
@@ -911,7 +917,7 @@ def parallel_terminal_rows(front, geom, calibration):
     groups = defaultdict(list)
     for tip in trace["hanging_tips"]:
         groups[tip["group"]].append(tip)
-    tol = max(2, 2 * scale.stroke_w)
+    tol = max(scale.px(2), 2 * scale.stroke_w)
     rows = []
     for ends in groups.values():
         if len(ends) != 2:
@@ -971,7 +977,7 @@ def parallel_terminal_rows(front, geom, calibration):
 
 def discover_from_layers(
     front: dict[str, Any],
-    merge_r_override: int | None = None,
+    merge_r_override: int | None = None, *, image=None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
     """Build body_records / discrete_parts / supply_tips from ALL W-S contacts.
 
@@ -987,14 +993,22 @@ def discover_from_layers(
     chroma = front["chroma"]
     h, w = strong_ink.shape
     ch = scale.char_h
-    r_touch = max(2, int(round(scale.stroke_w)) + 1)
+    r_touch = max(scale.px(2), int(round(scale.stroke_w)) + 1)
     if front.get("geom_route"):
         r_touch += 1
     kt = 2 * r_touch + 1
 
     from instance_solver import split_fused
     entities = _entities(chroma["symbol_mask"], front, scale, merge_r_override=merge_r_override)
+    native = {id(e) for e in entities}
     entities = split_fused(entities, front, scale.char_h)
+    if image is not None and merge_r_override is None:
+        from local_review import reread_fusion
+        reviewed = []
+        for entity in entities:
+            pieces = reread_fusion(entity, image, front, ch, split_fused) if id(entity) in native else None
+            reviewed.extend(pieces or [entity])
+        entities = reviewed
     extras: dict[str, Any] = {"framed_labels": [], "nc_markers": 0}
     if not entities:
         return [], [], [], extras
@@ -1012,7 +1026,7 @@ def discover_from_layers(
     zone = (w_dil > 0) & (s_dil > 0)
     tree = wires.get("path_tree")
     pgroups = wires.get("path_groups")
-    attach_tol = max(5.0, 3.0 * scale.stroke_w)
+    attach_tol = max(scale.px(5), 3.0 * scale.stroke_w)
 
     def wire_group_at(x: float, y: float) -> int | None:
         if tree is not None:
@@ -1076,7 +1090,7 @@ def discover_from_layers(
             ox, oy = px, py
             if tree is not None:
                 dd, ii = tree.query([px, py])
-                if max(1.0, 0.5 * scale.stroke_w) < dd <= max(6.0, 0.5 * ch):
+                if max(1.0, 0.5 * scale.stroke_w) < dd <= max(scale.px(6), 0.5 * ch):
                     px, py = float(tree.data[ii][0]), float(tree.data[ii][1])
             if front.get("pin_peaks") is not None:
                 local = front["pin_peaks"][ry0:ry1, rx0:rx1]
@@ -1090,7 +1104,7 @@ def discover_from_layers(
         # Merge contacts closer than ~stroke_w (same stem tip tapped by several wires).
         merged: list[dict[str, Any]] = []
         for c in contacts:
-            if any(hypot(c["x"] - m["x"], c["y"] - m["y"]) <= max(3.0, scale.stroke_w) for m in merged):
+            if any(hypot(c["x"] - m["x"], c["y"] - m["y"]) <= max(scale.px(3), scale.stroke_w) for m in merged):
                 continue
             merged.append(c)
         e["contacts"] = merged
@@ -1207,7 +1221,7 @@ def discover_from_layers(
         # Unconnected protruding stems keep the pin inventory complete.
         x, y, u, v = core
         max_stem = 1.6 * ch
-        thick_max = max(4.0, 2.5 * scale.stroke_w)
+        thick_max = max(scale.px(4), 2.5 * scale.stroke_w)
         pad_s = int(max_stem) + int(thick_max) + 4
         lx0, ly0 = max(0, x - pad_s), max(0, y - pad_s)
         lx1, ly1 = min(w, u + pad_s), min(h, v + pad_s)
@@ -1217,7 +1231,7 @@ def discover_from_layers(
                 ex = x if side == "left" else u
                 sign = -1 if side == "left" else 1
                 span = int(min(max_stem, ex if sign < 0 else w - 1 - ex))
-                if span < 4:
+                if span < scale.px(4):
                     continue
                 for row in range(max(ly0, y), min(ly1, v)):
                     cols = ex + sign * np.arange(1, span + 1)
@@ -1229,7 +1243,7 @@ def discover_from_layers(
                             run += 1
                         else:
                             break
-                    if run < 4 or run >= len(cols):
+                    if run < scale.px(4) or run >= len(cols):
                         # A run still inking at the scan-window edge is not a stub end
                         # (it continues outward, typically to a wire-contact tip) -> skip
                         # instead of emitting a truncated phantom stem at the window cut.
@@ -1251,7 +1265,7 @@ def discover_from_layers(
                 ey = y if side == "top" else v
                 sign = -1 if side == "top" else 1
                 span = int(min(max_stem, ey if sign < 0 else h - 1 - ey))
-                if span < 4:
+                if span < scale.px(4):
                     continue
                 for col in range(max(lx0, x), min(lx1, u)):
                     rows = ey + sign * np.arange(1, span + 1)
@@ -1263,7 +1277,7 @@ def discover_from_layers(
                             run += 1
                         else:
                             break
-                    if run < 4 or run >= len(rows):
+                    if run < scale.px(4) or run >= len(rows):
                         continue
                     rlo, rhi = int(rows[:run].min()), int(rows[:run].max()) + 1
                     band = em[rlo - ly0:rhi - ly0, max(0, col - lx0 - int(thick_max)):col - lx0 + int(thick_max) + 1]
