@@ -2,7 +2,7 @@
 
 ![CircuitRead — Towards Efficient and Universal Circuit Schematic Understanding](figures/circuitread-ink.png)
 
-[![Release 1.0](https://img.shields.io/badge/Release-1.0-2563eb)](#简介)
+[![CircuitRead](https://img.shields.io/badge/CircuitRead-Universal-2563eb)](#简介)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![PyTorch 2.5.1+](https://img.shields.io/badge/PyTorch-2.5.1%2B-EE4C2C?logo=pytorch&logoColor=white)](inference/README.md)
 [![Model Card](https://img.shields.io/badge/Model-Card-7145b5)](MODEL_CARD.md)
@@ -23,30 +23,29 @@
 
 ## 简介
 
-**CircuitRead 1.0** 是一款电路原理图识别工具，能够将原理图图像转换为机器可读的结构化数据。它可以识别元器件、读取参数并追踪引脚之间的连接，支持在原图上查看电气网络、核对物料清单及导出 SPICE 网表草稿。
+**CircuitRead** 是一款电路原理图识别工具，能够将原理图图像转换为机器可读的结构化数据。它可以识别元器件、读取参数并追踪引脚之间的连接，支持在原图上查看电气网络、核对物料清单及导出 SPICE 网表草稿。
 
 ## 技术细节
 
-**领域预训练。** 我们在 **PaddleOCR-VL-1.8** 上引入双域分解超图先验架构（DFHP），将视觉特征与电气连接关系关联起来。三个阶段依次使用 3 万、5 万和 16 万条样本，分别学习局部几何与拓扑、对齐图文特征，并进行全参数领域继续预训练。
+**领域预训练。** 我们在 **PaddleOCR-VL-1.8** 上引入双域分解超图先验架构（DFHP），将视觉特征与电气连接关系关联起来。预训练在 NVIDIA A10 上分三阶段共使用 24 万条数据（累计约 20 A10 卡时）：3 万条学习局部几何与拓扑（单张 A10 约 1 小时）、5 万条对齐图文特征（单张 A10 约 3.9 小时）、16 万条进行全参数领域继续预训练（含 121,834 条真实工程派生与 38,166 条合成样本，双张 A10 约 7.4 小时）。
 
-**后训练。** 我们混合真实工程与合成样本，对识别模型的全部 9.14 亿个参数进行微调，重点训练元件标注识别、引脚归属和连通判断，再通过权重插值与任务回放保留通用文字识别能力。
+**后训练。** 在预训练权重基础上，我们使用单张 NVIDIA H100 80GB 完成了两轮 BF16 全参数后训练（纯训练累计约 11.3 小时，其中最终多仓库轮次约 4.7 小时），训练数据覆盖经 8 层零泄漏防火墙筛选的 3,430 个独立开源仓库（4,082 页真实原理图）及合成回放。方法上结合了 30 万张多风格真实文字裁图（彩色、灰度、暗色、90°/270° 旋转、JPEG 压缩）的全参数 SFT、45%/55% 权重插值与任务回放防遗忘，以及 3,080 万参数 10 通道实例偏移 U-Net 几何前端（导线、符号、文字、连接点、交叉、引脚端点及元件/引脚偏移向量）。
 
-**推理与重建。** 3,080 万参数的 U-Net 负责定位元件符号、导线、连接点和引脚端点。求解器结合文字识别结果，区分导线交叉与实际相连的情况，并通过同名网络标签关联分离的线段，生成保留原图坐标的电路拓扑图。
+**推理与重建。** 3,080 万参数的 U-Net 定位元件符号、导线、连接点、交叉与引脚端点。通用神经—符号求解器结合 9.14 亿参数读图模型的输出，自动归一化画布极性与色相，区分导线交叉与实际相连，并通过同名网络标签关联分离的线段，生成保留原图坐标的电路拓扑图。
 
 ## Mini Bench
 
-**CircuitRead-Bench 验证集结果。** CircuitRead v16.0 采用 `fusion12` 通用求解器与基于 3,430 个独立真实仓库（4,082 页）训练的 `v16_instance_unet_best.pt` / `CircuitRead-1.6-Mix`（前代基线在[排行榜](https://github.com/ZhangJ83/circuit-read-bench/blob/fcc26dbce95b4f626c77f0cfc233736a84827557/README.md#验证集排行榜)中记为 **CircuitRead v15.5**）。
+**CircuitRead-Bench 验证集结果。** 在 20 页真实原理图验证集上评测（5,000 次配对 Bootstrap 重采样，seed=42；0 页格式失败）。
 
 | 模型 | 评测方式 | JSON 合法率 | 综合得分（95% 置信区间） |
 | :--- | :--- | ---: | ---: |
-| **CircuitRead v16.0** | Dedicated Pipeline | 100% | **86.29**（v16-11b: `86.18 [78.55, 91.48]`） |
-| CircuitRead v15.5 | Dedicated Pipeline | 100% | 85.62 [77.63, 90.97] |
+| **CircuitRead** | Dedicated Pipeline | 100% | **86.29 [78.72, 91.53]** |
 | DeepSeek-V4.1-Flash | DeepSeek Harness | 100% | 60.42 [47.19, 72.68] |
 | Tencent Hunyuan Hy4 Flash | WorkBuddy AI | 100% | 36.69 [18.63, 50.85] |
 
 我们曾使用该验证集调优 CircuitRead。各系统的推理设置不同，表中分数应与独立测试集结果分开解读。[查看完整指标与排行榜](docs/LEADERBOARD.md) · [官方榜单](https://github.com/ZhangJ83/circuit-read-bench/blob/fcc26dbce95b4f626c77f0cfc233736a84827557/README.md#验证集排行榜)。
 
-在 27 页[独立封印测试集](docs/BENCHMARKS.md)上，CircuitRead v16.0 综合得分达 **56.76**（0 错、33.0 s/页），元件位号、引脚电气连接与坐标连接的 Micro-F1 分别为 **82.95%**、**37.74%**（较 v15.5 22.89% 命中近翻倍）和 **65.62%**（较 48.61% +17.01 pt）；在 50 个未见真实仓库上达 **61.26**（+18.45），外部未见集及 +120° 色相旋转均为 **76.70**，尚无整页完全正确的结果。
+在 27 页[独立封印测试集](docs/BENCHMARKS.md)上（0 错，RTX 4060 单页 33.0 s），CircuitRead 综合得分 **56.76**（元件位号 **82.95%**、引脚电气连接 **37.74%**、坐标连接 **65.62%**）；在 50 个未见真实仓库上综合得分 **61.26**，在外部未见图及 `+120°` 色相旋转测试中均为 **76.70**。尚无整页完全正确的结果。
 
 ## 输出格式
 
@@ -82,8 +81,7 @@ circuitread board.png --geom-routes all --batch 4 --svg --bom --spice --out resu
 ```bibtex
 @software{circuitread2026,
   author  = {Zhang, Jianning},
-  title   = {{CircuitRead} 1.0: Towards Efficient and Universal Circuit Schematic Understanding},
-  version = {1.0},
+  title   = {{CircuitRead}: Towards Efficient and Universal Circuit Schematic Understanding},
   year    = {2026},
   url     = {https://github.com/ZhangJ83/circuit-read}
 }

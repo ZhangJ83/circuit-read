@@ -2,7 +2,7 @@
 
 ![CircuitRead — Towards Efficient and Universal Circuit Schematic Understanding](figures/circuitread-ink.png)
 
-[![Release 1.0](https://img.shields.io/badge/Release-1.0-2563eb)](#introduction)
+[![CircuitRead](https://img.shields.io/badge/CircuitRead-Universal-2563eb)](#introduction)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![PyTorch 2.5.1+](https://img.shields.io/badge/PyTorch-2.5.1%2B-EE4C2C?logo=pytorch&logoColor=white)](inference/README.md)
 [![Model Card](https://img.shields.io/badge/Model-Card-7145b5)](MODEL_CARD.md)
@@ -23,30 +23,29 @@
 
 ## Introduction
 
-**CircuitRead 1.0** is a circuit schematic recognition tool that converts schematic images into structured, machine-readable data. It identifies components, reads their values, and traces connections between pins so you can follow a net on the original schematic, review a bill of materials, or export a draft SPICE netlist.
+**CircuitRead** is a circuit schematic recognition tool that converts schematic images into structured, machine-readable data. It identifies components, reads their values, and traces connections between pins so you can follow a net on the original schematic, review a bill of materials, or export a draft SPICE netlist.
 
 ## Technical Details
 
-**Pre-training.** We extended **PaddleOCR-VL-1.8** with DFHP, a dual-domain hypergraph module that links visual features to electrical connectivity. The three stages used 30,000 examples for local geometry and topology, 50,000 for visual and textual alignment, and 160,000 for full-parameter domain adaptation.
+**Pre-training.** We extended **PaddleOCR-VL-1.8** with DFHP, a dual-domain hypergraph module that links visual features to electrical connectivity. Across three stages on NVIDIA A10 GPUs (~20 A10 GPU-hours total), we trained on 240,000 examples: 30,000 for local geometry and topology (~1 h on 1× A10), 50,000 for visual–textual alignment (~3.9 h on 1× A10), and 160,000 for full-parameter domain adaptation (121,834 real engineering-derived and 38,166 synthetic examples, ~7.4 h on 2× A10).
 
-**Post-training.** We fine-tuned all 914M reader parameters on real and synthetic examples to read component labels, assign pins, and recover connections. We then blended checkpoints and replayed earlier tasks to preserve general OCR skills.
+**Post-training.** Starting from the pre-trained reader, we ran full-parameter BF16 fine-tuning on a single NVIDIA H100 80GB (~11.3 training hours across two iterations, including ~4.7 h for the final multi-repository pass) over 4,082 real schematics from 3,430 independent repositories (plus synthetic and clean replay) screened by an 8-layer zero-leakage firewall. We combined full-parameter SFT on 300,000 multi-style OCR crops (color, grayscale, dark mode, 90°/270° rotated, and JPEG-compressed), 45%/55% checkpoint interpolation with task replay to preserve general OCR, and training of a 30.8M-parameter 10-channel instance-offset U-Net (wires, symbols, text, junctions, crossings, pin tips, and body/pin offsets).
 
-**Inference.** A 30.8M-parameter U-Net locates symbols, wires, junctions, and pin tips. The solver combines these predictions with the reader’s output to distinguish crossings from junctions and link wires with matching net labels. The resulting circuit graph retains the original image coordinates.
+**Inference.** The 30.8M-parameter U-Net locates symbols, wires, junctions, crossings, and pin tips. The universal neural–symbolic solver fuses these predictions with the 914M reader to distinguish crossings from junctions, normalize canvas polarity and hue, and link wires sharing net labels. The resulting circuit graph retains the original image coordinates.
 
 ## Mini Bench
 
-**CircuitRead-Bench validation results.** CircuitRead v16.0 pairs the `fusion12` universal solver with `v16_instance_unet_best.pt` and `CircuitRead-1.6-Mix` (trained on 4,082 real schematics across 3,430 independent repositories).
+**CircuitRead-Bench validation results.** Evaluated on 20 real validation schematics (5,000 paired bootstrap resamples, seed 42; 0 failed pages).
 
 | Model | Harness | Valid JSON | Overall (95% CI) |
 | :--- | :--- | ---: | ---: |
-| **CircuitRead v16.0** | Dedicated Pipeline | 100% | **86.29** (v16-11b: `86.18 [78.55, 91.48]`) |
-| CircuitRead v15.5 | Dedicated Pipeline | 100% | 85.62 [77.63, 90.97] |
+| **CircuitRead** | Dedicated Pipeline | 100% | **86.29 [78.72, 91.53]** |
 | DeepSeek-V4.1-Flash | DeepSeek Harness | 100% | 60.42 [47.19, 72.68] |
 | Tencent Hunyuan Hy4 Flash | WorkBuddy AI | 100% | 36.69 [18.63, 50.85] |
 
 We used this validation set to tune CircuitRead. The scores compare systems with different inference setups and should be read separately from the [held-out test results](docs/BENCHMARKS.md). See the [full breakdown](docs/LEADERBOARD.md) and [official leaderboard](https://github.com/ZhangJ83/circuit-read-bench/blob/fcc26dbce95b4f626c77f0cfc233736a84827557/README.md#验证集排行榜) for all eight metrics and evaluation settings.
 
-On 27 [held-out test pages](docs/BENCHMARKS.md) (`test27_blind`, 0 errors, 33.0 s/page on RTX 4060), CircuitRead v16.0 scored **56.76 Overall** (`82.95%` component refs, **`37.74%` pin-to-pin electrical pairs** [up from `22.89%` in v15.5], and **`65.62%` coordinate pairs** [up from `48.61%`]), alongside **61.26** on 50 unseen real repositories (`+18.45`) and **76.70 / 76.70** on `external2` / `+120°` hue rotation. No held-out page was fully correct.
+On 27 [held-out test pages](docs/BENCHMARKS.md) (0 errors, 33.0 s/page on RTX 4060), CircuitRead scored **56.76 Overall** (**82.95%** component references, **37.74%** pin-to-pin electrical pairs, and **65.62%** coordinate pairs), alongside **61.26** on 50 unseen real repositories and **76.70 / 76.70** on external schematics before and after `+120°` hue rotation. No held-out page was fully correct.
 
 ## Output Format
 
@@ -82,8 +81,7 @@ The code is licensed under [Apache 2.0](LICENSE). See the [model card](MODEL_CAR
 ```bibtex
 @software{circuitread2026,
   author  = {Zhang, Jianning},
-  title   = {{CircuitRead} 1.0: Towards Efficient and Universal Circuit Schematic Understanding},
-  version = {1.0},
+  title   = {{CircuitRead}: Towards Efficient and Universal Circuit Schematic Understanding},
   year    = {2026},
   url     = {https://github.com/ZhangJ83/circuit-read}
 }
