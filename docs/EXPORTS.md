@@ -1,9 +1,9 @@
 # CircuitRead exports
 
-Run the local CLI with trusted model weights. For example,
+Run the local CLI with model weights. For example,
 
 ~~~sh
-circuitread board.png --checkpoint CircuitRead-1.4-Mix --geom-checkpoint weights/v14_instance_unet_best.pt --geom-routes all --batch 12 --svg --bom --spice --out results
+circuitread board.png --geom-routes all --batch 4 --svg --bom --spice --out results
 ~~~
 
 The default Markdown, JSON, connectivity netlist and offline viewer remain available. Use `--no-html` to skip the viewer. The optional formats appear next to the input stem in the output directory. The manifest in `summary.json` lists each generated file.

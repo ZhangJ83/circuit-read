@@ -6,15 +6,14 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![PyTorch 2.5.1+](https://img.shields.io/badge/PyTorch-2.5.1%2B-EE4C2C?logo=pytorch&logoColor=white)](inference/README.md)
 [![Model Card](https://img.shields.io/badge/Model-Card-7145b5)](MODEL_CARD.md)
-[![Local Gradio demo](https://img.shields.io/badge/Demo-Gradio-f97316?logo=gradio&logoColor=white)](#quickstart)
 [![Code license Apache 2.0](https://img.shields.io/badge/License-Apache--2.0-238636)](LICENSE)
 
-[简体中文](README.zh-CN.md) · [Output Format](#output-format) · [Quickstart](#quickstart) · [Architecture](#technical-details) · [Benchmarks](#mini-bench) · [Export formats](docs/EXPORTS.md) · [Model card](MODEL_CARD.md)
+[简体中文](README.zh-CN.md) · [Architecture](#technical-details) · [Benchmarks](#mini-bench) · [Output Format](#output-format) · [Quickstart](#quickstart) · [Export formats](docs/EXPORTS.md) · [Model card](MODEL_CARD.md)
 
 </div>
 
 <p align="center">
-  <a href="demo/examples/color.webp"><img src="figures/circuitread-fivevolt.gif" width="100%" alt="FiveVolt schematic, CircuitRead reconstruction and full scrolling recognition report"></a>
+  <img src="figures/circuitread-fivevolt.gif" width="100%" alt="FiveVolt schematic, CircuitRead reconstruction and full scrolling recognition report">
 </p>
 
 <p align="center">
@@ -63,7 +62,7 @@
 | GLM-5.4 | 70.26 | 64.87 | 68.57 | 41.24 | 41.66 | 37.29 | 6.84 | 0.72 |
 | Tencent Hunyuan Hy4 Flash | 78.77 | 47.59 | 74.22 | 15.27 | 20.87 | 22.18 | 1.53 | 0.06 |
 
-\* CircuitRead ran in 2m 30s (58,769 output tokens, ~1,175/page); general-model times and costs are from their harness or billing logs. Full token breakdowns and additional suites are in the [official leaderboard](https://github.com/ZhangJ83/circuit-read-bench#circuitread-bench-mini-50-排行榜), [full breakdown](docs/LEADERBOARD.md), and [benchmark details](docs/BENCHMARKS.md).
+\* CircuitRead ran in 2m 30s (58,769 output tokens, ~1,175/page); general-model times and costs are from their harness or billing logs. Full token breakdowns and additional suites are in the [official CircuitRead-Bench leaderboard](https://github.com/ZhangJ83/circuit-read-bench#circuitread-bench-mini-50-排行榜).
 
 ## Output Format
 
@@ -75,11 +74,10 @@ Requires Python 3.10+. Place model weights under `weights/` as described in the 
 
 ```sh
 python -m pip install ".[inference]"
-python huggingface/verify_weights.py weights --only CircuitRead-1.6-Mix --only v16_instance_unet_best.pt
-circuitread board.png --geom-routes all --batch 4 --svg --bom --spice --out results
+python infer.py --image board.png --model-dir weights --out-dir results
 ```
 
-Open `results/board.html` to inspect connections alongside the exported Markdown, JSON, netlist, SVG, BOM, and SPICE files.
+For batch inference over a JSONL manifest, pass `--input-jsonl manifest.jsonl --images-dir images/`. For Markdown, interactive HTML, SVG, BOM, and SPICE export, see the [inference guide](inference/README.md) and [export formats](docs/EXPORTS.md).
 
 ## License
 

@@ -6,7 +6,6 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![PyTorch 2.5.1+](https://img.shields.io/badge/PyTorch-2.5.1%2B-EE4C2C?logo=pytorch&logoColor=white)](inference/README.md)
 [![Model Card](https://img.shields.io/badge/Model-Card-7145b5)](MODEL_CARD.md)
-[![Local Gradio demo](https://img.shields.io/badge/Demo-Gradio-f97316?logo=gradio&logoColor=white)](#快速开始)
 [![Code license Apache 2.0](https://img.shields.io/badge/License-Apache--2.0-238636)](LICENSE)
 
 [English](README.md) · [技术细节](#技术细节) · [Mini Bench](#mini-bench) · [输出格式](#输出格式) · [快速开始](#快速开始) · [导出格式](docs/EXPORTS.md)
@@ -14,7 +13,7 @@
 </div>
 
 <p align="center">
-  <a href="demo/examples/color.webp"><img src="figures/circuitread-fivevolt.gif" width="100%" alt="FiveVolt schematic, CircuitRead reconstruction and full scrolling recognition report"></a>
+  <img src="figures/circuitread-fivevolt.gif" width="100%" alt="FiveVolt schematic, CircuitRead reconstruction and full scrolling recognition report">
 </p>
 
 <p align="center">
@@ -63,7 +62,7 @@
 | GLM-5.4 | 70.26 | 64.87 | 68.57 | 41.24 | 41.66 | 37.29 | 6.84 | 0.72 |
 | Tencent Hunyuan Hy4 Flash | 78.77 | 47.59 | 74.22 | 15.27 | 20.87 | 22.18 | 1.53 | 0.06 |
 
-\* CircuitRead 耗时 2 分 30 秒（输出 58,769 Token，均 1,175 Token/页）；通用模型耗时与费用均取自对应 Harness 或账单记录。完整 Token 分项与更多评测见[官方排行榜](https://github.com/ZhangJ83/circuit-read-bench#circuitread-bench-mini-50-排行榜)、[详细排行榜](docs/LEADERBOARD.md)与[基准测试](docs/BENCHMARKS.md)。
+\* CircuitRead 耗时 2 分 30 秒（输出 58,769 Token，均 1,175 Token/页）；通用模型耗时与费用均取自对应 Harness 或账单记录。完整 Token 分项与更多评测见[官方排行榜](https://github.com/ZhangJ83/circuit-read-bench#circuitread-bench-mini-50-排行榜)。
 
 ## 输出格式
 
@@ -75,11 +74,10 @@ CircuitRead 按 [CircuitRead Markdown 协议](protocol/README.md)输出包含元
 
 ```sh
 python -m pip install ".[inference]"
-python huggingface/verify_weights.py weights --only CircuitRead-1.6-Mix --only v16_instance_unet_best.pt
-circuitread board.png --geom-routes all --batch 4 --svg --bom --spice --out results
+python infer.py --image board.png --model-dir weights --out-dir results
 ```
 
-打开 `results/board.html` 即可查看连接，同时生成 Markdown、JSON、连接网表、SVG、BOM 与 SPICE 草稿文件。
+批量处理 JSONL 清单时传入 `--input-jsonl manifest.jsonl --images-dir images/`；如需导出交互式 HTML、SVG、BOM 与 SPICE 草稿，请见[推理指南](inference/README.md)与[导出格式说明](docs/EXPORTS.md)。
 
 ## 许可协议
 

@@ -1,7 +1,0 @@
-{
-  "timestamp": "2026-12-22T13:45:00.006788+08:00",
-  "geometry": "v14_instance_unet_best.pt",
-  "sha256": "ea9fd65f6106270f74522e072dba6ac5d5b0fed239232ec92415712d6afc10c5",
-  "vlm": "CircuitRead-1.4-Mix",
-  "release_sha256": "ce3b099d0d0748fd9b58c6628bf4a3a38575f3a36e5838d18663940930a400e3"
-}
