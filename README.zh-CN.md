@@ -2,9 +2,9 @@
 
 ![CircuitRead — Towards Efficient and Universal Circuit Schematic Understanding](figures/circuitread-ink.png)
 
-[![CircuitRead](https://img.shields.io/badge/CircuitRead-Universal-2563eb)](#简介)
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
-[![PyTorch 2.5.1+](https://img.shields.io/badge/PyTorch-2.5.1%2B-EE4C2C?logo=pytorch&logoColor=white)](inference/README.md)
+[![Hugging Face](https://img.shields.io/badge/Hugging%20Face-CircuitRead-FFD21E?logo=huggingface&logoColor=black)](https://huggingface.co/yingchu83/CircuitRead)
+[![ModelScope](https://img.shields.io/badge/ModelScope-CircuitRead-624AFF)](https://www.modelscope.cn/models/yingchu/CircuitRead)
+[![Benchmark](https://img.shields.io/badge/CircuitRead--Bench-84.80%20%231-2563eb)](https://github.com/ZhangJ83/circuit-read-bench#circuitread-bench-mini-50-排行榜)
 [![Model Card](https://img.shields.io/badge/Model-Card-7145b5)](MODEL_CARD.md)
 [![Code license Apache 2.0](https://img.shields.io/badge/License-Apache--2.0-238636)](LICENSE)
 
@@ -78,6 +78,10 @@ python infer.py --image board.png --model-dir weights --out-dir results
 ```
 
 批量处理 JSONL 清单时传入 `--input-jsonl manifest.jsonl --images-dir images/`；如需导出交互式 HTML、SVG、BOM 与 SPICE 草稿，请见[推理指南](inference/README.md)与[导出格式说明](docs/EXPORTS.md)。
+
+## 赛事荣誉
+
+本项目的早期版本在百度主办的[第十届飞桨黑客松 · PaddleOCR 全球衍生模型挑战赛](https://github.com/PaddlePaddle/PaddleOCR/issues/17858)中进入决赛，获得**决赛第 7 名（Top 10 获奖衍生模型）**。
 
 ## 许可协议
 
