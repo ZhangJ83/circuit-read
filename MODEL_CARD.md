@@ -1,34 +1,85 @@
-# CircuitRead Universal v16.0
+# CircuitRead Model Card
 
-The frozen **CircuitRead v16.0** release pairs **CircuitRead-1.6-Mix** (913.9M full-parameter VLM) with **v16_instance_unet_best.pt** (30.76M-parameter ten-channel geometry & instance-offset U-Net) and the `fusion12` universal solver (`eval_universal.py --lint` PASS). See [docs/BENCHMARKS.md](docs/BENCHMARKS.md) and [docs/LEADERBOARD.md](docs/LEADERBOARD.md) for complete evaluation results. Use outputs as drafts for engineering review and verify connectivity and component identity before downstream simulation or layout.
+**CircuitRead** is a circuit schematic understanding system that converts schematic images into structured, coordinate-preserving circuit graphs. It combines a **913.87M-parameter** vision–language reader (built on `PaddleOCR-VL-1.8` with a native **circuit topology branch**) and a **30.8M-parameter** 10-channel geometry U-Net to extract components, values, pin coordinates, and electrical connectivity.
 
-## Local assets (SHA-256 manifests)
+## Model Summary
 
-| Asset | Bytes | SHA-256 |
-|---|---:|---|
-| **CircuitRead-1.6-Mix** | 1,841,135,809 | `e7587c0cb1ce5883431f57266f78a500071dfd30631e3bffa7120bb068857c7e` |
-| **v16_instance_unet_best.pt** | 123,079,264 | `7bd02bb3a1c13be1c589823741646e4c719f7902c855add73086d356d6c3e6e7` |
-| CircuitRead-1.4-Mix (legacy) | 1,841,030,595 | `bd345c582b157ebf041dfb25889402dd46f33beeea7fbe7d501f34e83cdc3dee` |
-| v14_instance_unet_best.pt (legacy) | 123,088,698 | `ea9fd65f6106270f74522e072dba6ac5d5b0fed239232ec92415712d6afc10c5` |
-| 1.0-Mix (legacy) | 1,841,030,184 | `eb3292b253f036a3a0931b17981f5ec58cb94ff9e9905601a25da3774e7d8d92` |
+| Property | Value |
+| :--- | :--- |
+| **Model** | CircuitRead |
+| **Reader Parameters** | 913.87M (full-parameter fine-tuned `PaddleOCR-VL-1.8` + native circuit topology branch) |
+| **Geometry Frontend** | 30.8M 10-channel instance-offset U-Net (`1536 px`) |
+| **Visual Input** | Full schematic via `4.0 MP` sparse visual encoding |
+| **Outputs** | Structured circuit graph (Markdown protocol, JSON, interactive HTML, SVG, CSV BOM, SPICE draft) |
+| **Code License** | [Apache 2.0](LICENSE) |
 
-For VLM bundles the table lists the checkpoint digest from `release.json`, and `huggingface/<bundle>.manifest.json` stores per-file SHA-256 digests verified by `huggingface/verify_weights.py`. Bundles include executable Python; verify provenance before loading. This repository distributes code and checksums only (no weight binaries).
+## Architecture
 
-## v16.0 Training and zero-leakage firewall
+<p align="center">
+  <img src="figures/circuitread-architecture.png" width="100%" alt="CircuitRead Vision-Language Reader Architecture">
+</p>
 
-- **Real multi-repository dataset**: Expanded from the single-cluster v14 source pool to **4,082 unique real schematics across 3,430 independent open-source repositories** (4,064 dense 10-channel targets at `1,024` px and 300,000 real multi-repository OCR crops).
-- **8-layer zero-leakage firewall**: Verified **0 retained matches** against all 49 held-out reference pages (20 validation, 27 sealed test, 2 external) across `dHash <= 4`, filename, native SHA-256, origin, PNG, project aliases, SVG, and 4-round canonical topology.
-- **Geometry frontend (`v16_instance_unet_best.pt`)**: 23,000 BF16 updates at `1,024` px with dense-pin oversampling and vector crossing repair, reaching **91.68%** wire Dice, **77.70%** crossing Dice, and **72.25%** pin-tip Dice on 50 independent unseen repositories (`val50_real_unseen`).
-- **VLM reader (`CircuitRead-1.6-Mix`)**: 12,500 BF16 full-parameter updates across 200k augmented multi-repo fields, 50k clean replays, and 50k component contexts:
+- **Vision Encoder & Projector**: A 27-layer vision encoder (`412.99M`, patch size 14, width 1,152) with `4.0 MP` sparse patch selection drops empty schematic background while preserving full 2D rotary positions, followed by `2 × 2` spatial merging and an MLP projector (`25.96M`).
+- **Circuit Topology Branch**: Extracts 6 local geometry heatmaps (pins, wire ends, junctions, crossings, wires, labels) and 12 spatial offsets from pre-merge visual features, runs 3 layers of gated graph propagation over adaptive pin proposals, compresses graph states into 128 learned topology tokens (`4.93M` resampler), and fuses them into visual tokens via gated cross-attention (`2.10M`) before the 18-layer ERNIE-4.5 language decoder.
+- **Geometry Frontend & Reconciliation**: At inference, the 30.8M-parameter 10-channel U-Net locates symbols, wires, junctions, crossings, and pin tips at `1536 px` with directional crossing pass-through. Physical-cluster reconciliation and coordinate snapping align predicted pins with extracted wire topology while preserving original image coordinates.
 
-| Unseen 50-repo OCR mode | n | v14 (`1.4-Mix`) | **v16 (`1.6-Mix`)** |
-|---|---:|---:|---:|
-| Color | 300 | 91.00% | **97.67%** |
-| Grayscale | 300 | 90.00% | **97.67%** |
-| Dark mode | 300 | 91.67% | **97.00%** |
-| Rotated pins (90°/270°) | 293 | 94.54% | **97.95%** |
-| JPEG-80 | 300 | 92.00% | **97.67%** |
+## Training Overview
 
-## Limitations
+- **Pre-training (~20 A10 GPU-hours)**: Three stages over 240,000 examples on NVIDIA A10 GPUs — 30,000 examples for local geometry and topology (~1 h on 1× A10), 50,000 for visual–textual alignment (~3.9 h on 1× A10), and 160,000 for full-parameter domain adaptation (121,834 real engineering-derived and 38,166 synthetic examples, ~7.4 h on 2× A10).
+- **Post-training (~16 H100 GPU-hours)**: Multi-stage full-parameter BF16 post-training on NVIDIA H100 80GB GPUs across multi-repository real schematics and synthetic replay (color, grayscale, dark mode, hue-shifted, rotated, and JPEG-compressed). This combined 1536 px U-Net refinement with crossing pass-through supervision, compact component-first full-parameter SFT across all 914M reader parameters, verifiable-reward on-policy GRPO for electrical connectivity and net accuracy, and `4.0 MP` sparse high-resolution scaling.
 
-Real training data remains predominantly KiCad-rendered vector schematics with domain-randomized styling. Ultra-dense 80–400 pin unfamiliar boards, hand-drawn sketches, distorted camera photos, and non-KiCad native proprietary formats can still exhibit missing terminals or false merges. Checkpoint distribution rights require separate review.
+## Benchmark Results
+
+Evaluated on **CircuitRead-Bench Mini 50** (50 full real schematics across 8 engineering domains, 5,000 bootstrap resamples, seed 42):
+
+| Model | Setting / Effort | Harness | Valid | Overall (95% CI) | Without Geom | Time | Cost |
+| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| **CircuitRead** | 4.0 MP Sparse | Dedicated Pipeline | 50/50 | **84.80 [81.56, 88.30]** | 84.84 | **2m 30s\*** | — |
+| Gemini Neon | — | Gemini App | 50/50 | 82.90 [79.93, 85.58] | **89.05** | 41m 46s | — |
+| Qwen-4.0-Max | Extra High | Qoder CN | 50/50 | 77.90 [74.77, 80.80] | 86.17 | 1h 23m | ~¥35.31 |
+| Gemini Helium | — | Gemini App | 50/50 | 77.03 [72.88, 80.66] | 84.89 | < 20m | — |
+| DeepSeek-V4.1-Flash-1214 | Max | DeepSeek Harness | 48/50 | 70.35 [66.59, 73.85] | 78.11 | 51m 30s | ¥5.27 |
+| GLM-5.4 | Highest | ZCode Desktop | 35/50 | 49.17 [38.79, 59.30] | 54.21 | 2h 29m | ~¥75.93 |
+| Tencent Hunyuan Hy4 Flash | High | WorkBuddy | 46/50 | 38.71 [34.03, 43.71] | 42.92 | 26m 18s | 15.19 credits |
+
+**Per-metric Micro-F1 (%)**:
+
+| Model | Refs | Values | Pins | Networks | Pairs | Names | CoordEp | CoordPairs |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **CircuitRead** | 98.81 | 94.62 | 97.07 | 68.40 | 71.35 | **83.23** | **94.94** | **74.10** |
+| Gemini Neon | **100.00** | **99.29** | 99.53 | **83.66** | **84.05** | 59.74 | 38.89 | 16.20 |
+| Qwen-4.0-Max | 99.88 | 96.56 | 99.64 | 78.04 | 78.91 | 56.73 | 6.35 | 0.72 |
+| Gemini Helium | **100.00** | 97.87 | **99.80** | 72.40 | 76.23 | 57.43 | 9.41 | 3.14 |
+| DeepSeek-V4.1-Flash-1214 | 97.64 | 89.40 | 95.26 | 64.63 | 65.16 | 52.38 | 0.97 | 0.03 |
+| GLM-5.4 | 70.26 | 64.87 | 68.57 | 41.24 | 41.66 | 37.29 | 6.84 | 0.72 |
+| Tencent Hunyuan Hy4 Flash | 78.77 | 47.59 | 74.22 | 15.27 | 20.87 | 22.18 | 1.53 | 0.06 |
+
+\* CircuitRead ran in 2m 30s (58,769 output tokens, ~1,175/page); general-model times and costs are from their harness or billing logs. See the [official leaderboard](https://github.com/ZhangJ83/circuit-read-bench#circuitread-bench-mini-50-排行榜) for full details.
+
+## Release Checksums (SHA-256)
+
+This repository distributes code and checksums only (no weight binaries).
+
+| Component | File | SHA-256 |
+| :--- | :--- | :--- |
+| Reader backbone | `backbone/model.safetensors` | `ff63fc4c4a5eb8e492887eff8e726a1974ead7d5b9b32bc4dafb65d8326bb6b7` |
+| Circuit topology branch | `topology.safetensors` | `e9497632218a0ca2d0b2e386d1e6defeab624ce94d86326309100d6e510db343` |
+| Geometry U-Net | `unet_best.pt` | `8cb446c5edc3c3da54077a4a767eba2042af919cc40ca69b5cbb85227545c323` |
+
+## Intended Use & Limitations
+
+- **Intended use**: Automated schematic reading, netlist inspection, bill-of-materials extraction, and draft SPICE export on digital or scanned CAD schematics. Treat outputs as engineering drafts and review connectivity before downstream simulation or fabrication.
+- **Limitations**: Training data is predominantly CAD-rendered vector schematics with multi-style domain randomization. Hand-drawn sketches, severely distorted camera photos, and ultra-dense high-pin-count sheets (80–400+ pins per IC) can still exhibit missed terminals or connectivity errors.
+
+## Citation & Contact
+
+```bibtex
+@software{circuitread2026,
+  author  = {Zhang, Jianning},
+  title   = {{CircuitRead}: Towards Efficient and Universal Circuit Schematic Understanding},
+  year    = {2026},
+  url     = {https://github.com/ZhangJ83/circuit-read}
+}
+```
+
+For questions or bug reports, open a [GitHub issue](https://github.com/ZhangJ83/circuit-read/issues) or email [zhangjn83@mail2.sysu.edu.cn](mailto:zhangjn83@mail2.sysu.edu.cn).

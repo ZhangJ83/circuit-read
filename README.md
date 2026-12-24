@@ -6,10 +6,10 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![PyTorch 2.5.1+](https://img.shields.io/badge/PyTorch-2.5.1%2B-EE4C2C?logo=pytorch&logoColor=white)](inference/README.md)
 [![Model Card](https://img.shields.io/badge/Model-Card-7145b5)](MODEL_CARD.md)
-[![Local Gradio demo](https://img.shields.io/badge/Demo-Gradio-f97316?logo=gradio&logoColor=white)](#minimal-inference)
+[![Local Gradio demo](https://img.shields.io/badge/Demo-Gradio-f97316?logo=gradio&logoColor=white)](#quickstart)
 [![Code license Apache 2.0](https://img.shields.io/badge/License-Apache--2.0-238636)](LICENSE)
 
-[简体中文](README.zh-CN.md) · [Example](#output-format) · [Quickstart](#minimal-inference) · [Architecture](#technical-details) · [Benchmarks](#mini-bench) · [Export formats](docs/EXPORTS.md) · [Model card](MODEL_CARD.md)
+[简体中文](README.zh-CN.md) · [Output Format](#output-format) · [Quickstart](#quickstart) · [Architecture](#technical-details) · [Benchmarks](#mini-bench) · [Export formats](docs/EXPORTS.md) · [Model card](MODEL_CARD.md)
 
 </div>
 
@@ -27,40 +27,51 @@
 
 ## Technical Details
 
+<p align="center">
+  <img src="figures/circuitread-architecture.png" width="100%" alt="CircuitRead Architecture">
+</p>
+
 **Architecture & Pre-training.** We designed a **circuit topology branch** on top of the **PaddleOCR-VL-1.8** vision backbone to model pins, wires, junctions, and crossings as explicit graph features fused into the decoder, paired with a 30.8M 10-channel instance-offset U-Net and a universal neural–symbolic solver. Pre-training used 240,000 examples across three stages on NVIDIA A10 GPUs (~20 A10 GPU-hours total): 30,000 for local geometry and topology (~1 h on 1× A10), 50,000 for visual–textual alignment (~3.9 h on 1× A10), and 160,000 for full-parameter domain adaptation (121,834 real engineering-derived and 38,166 synthetic examples, ~7.4 h on 2× A10).
 
-**Post-training.** Starting from the pre-trained reader, we ran full-parameter BF16 fine-tuning on a single NVIDIA H100 80GB (~11.3 training hours across two iterations, including ~4.7 h for the final multi-repository pass) over 4,082 real schematics from 3,430 open-source repositories plus synthetic replay. We combined full-parameter SFT on 300,000 multi-style OCR crops (color, grayscale, dark mode, 90°/270° rotated, and JPEG-compressed), 45%/55% checkpoint interpolation with task replay, and training of the 30.8M-parameter 10-channel instance-offset U-Net (wires, symbols, text, junctions, crossings, pin tips, and body/pin offsets).
+**Post-training.** Starting from the pre-trained reader, we ran multi-stage full-parameter BF16 post-training on NVIDIA H100 80GB GPUs (~16 H100 GPU-hours total) across multi-repository real schematics and synthetic replay (color, grayscale, dark mode, hue-shifted, rotated, and JPEG-compressed). We refined the 30.8M-parameter 10-channel U-Net at 1536 px with crossing pass-through supervision, trained all 914M reader parameters with a compact component-first circuit representation and verifiable-reward reinforcement learning (on-policy GRPO for electrical connectivity and net accuracy), and scaled the reader to 4.0 MP sparse visual encoding for fine-grained component values and dense pin labels.
 
-**Inference.** The 30.8M-parameter U-Net locates symbols, wires, junctions, crossings, and pin tips. The universal neural–symbolic solver fuses these predictions with the 914M reader to distinguish crossings from junctions, normalize canvas polarity and hue, and link wires sharing net labels into a coordinate-preserving circuit graph.
+**Inference.** The 30.8M-parameter U-Net locates symbols, wires, junctions, crossings, and pin tips at 1536 px. The 914M reader processes the full schematic with 4.0 MP sparse visual encoding, while physical-cluster reconciliation and coordinate snapping align predicted pins with extracted wire topology to output a coordinate-preserving circuit graph.
 
 ## Mini Bench
 
-**CircuitRead-Bench validation results** (20 real schematics, 5,000 paired bootstrap resamples, seed 42):
+**CircuitRead-Bench Mini 50** (50 full real schematics across 8 engineering domains, 5,000 bootstrap resamples, seed 42):
 
-| Model | Harness | Valid JSON | Overall (95% CI) |
-| :--- | :--- | ---: | ---: |
-| **CircuitRead** | Dedicated Pipeline | 100% | **86.29 [78.72, 91.53]** |
-| DeepSeek-V4.1-Flash | DeepSeek Harness | 100% | 60.42 [47.19, 72.68] |
-| Tencent Hunyuan Hy4 Flash | WorkBuddy | 100% | 36.69 [18.63, 50.85] |
+| Model | Setting / Effort | Harness | Valid | Overall (95% CI) | Without Geom | Time | Cost |
+| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| **CircuitRead** | 4.0 MP Sparse | Dedicated Pipeline | 50/50 | **84.80 [81.56, 88.30]** | 84.84 | **2m 30s\*** | — |
+| Gemini Neon | — | Gemini App | 50/50 | 82.90 [79.93, 85.58] | **89.05** | 41m 46s | — |
+| Qwen-4.0-Max | Extra High | Qoder CN | 50/50 | 77.90 [74.77, 80.80] | 86.17 | 1h 23m | ~¥35.31 |
+| Gemini Helium | — | Gemini App | 50/50 | 77.03 [72.88, 80.66] | 84.89 | < 20m | — |
+| DeepSeek-V4.1-Flash-1214 | Max | DeepSeek Harness | 48/50 | 70.35 [66.59, 73.85] | 78.11 | 51m 30s | ¥5.27 |
+| GLM-5.4 | Highest | ZCode Desktop | 35/50 | 49.17 [38.79, 59.30] | 54.21 | 2h 29m | ~¥75.93 |
+| Tencent Hunyuan Hy4 Flash | High | WorkBuddy | 46/50 | 38.71 [34.03, 43.71] | 42.92 | 26m 18s | 15.19 credits |
 
-See the [full breakdown](docs/LEADERBOARD.md), [official leaderboard](https://github.com/ZhangJ83/circuit-read-bench/blob/fcc26dbce95b4f626c77f0cfc233736a84827557/README.md#验证集排行榜), and [benchmark details](docs/BENCHMARKS.md) for all eight metrics, cross-style results (dark mode **86.28**, grayscale **82.07**, zero drop under `+120°` hue shift), and additional suites.
+**Per-metric breakdown** (Micro-F1 %, bold marks the best score in each column):
+
+| Model | Refs | Values | Pins | Networks | Pairs | Names | CoordEp | CoordPairs |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **CircuitRead** | 98.81 | 94.62 | 97.07 | 68.40 | 71.35 | **83.23** | **94.94** | **74.10** |
+| Gemini Neon | **100.00** | **99.29** | 99.53 | **83.66** | **84.05** | 59.74 | 38.89 | 16.20 |
+| Qwen-4.0-Max | 99.88 | 96.56 | 99.64 | 78.04 | 78.91 | 56.73 | 6.35 | 0.72 |
+| Gemini Helium | **100.00** | 97.87 | **99.80** | 72.40 | 76.23 | 57.43 | 9.41 | 3.14 |
+| DeepSeek-V4.1-Flash-1214 | 97.64 | 89.40 | 95.26 | 64.63 | 65.16 | 52.38 | 0.97 | 0.03 |
+| GLM-5.4 | 70.26 | 64.87 | 68.57 | 41.24 | 41.66 | 37.29 | 6.84 | 0.72 |
+| Tencent Hunyuan Hy4 Flash | 78.77 | 47.59 | 74.22 | 15.27 | 20.87 | 22.18 | 1.53 | 0.06 |
+
+\* CircuitRead ran in 2m 30s (58,769 output tokens, ~1,175/page); general-model times and costs are from their harness or billing logs. Full token breakdowns and additional suites are in the [official leaderboard](https://github.com/ZhangJ83/circuit-read-bench#circuitread-bench-mini-50-排行榜), [full breakdown](docs/LEADERBOARD.md), and [benchmark details](docs/BENCHMARKS.md).
 
 ## Output Format
 
-The [CircuitRead Markdown protocol](protocol/README.md) records components, pin coordinates, nets, and review flags. Its Python parser converts a report into a circuit graph. In the [FiveVolt example](demo/examples/color.webp), the predicted net `#wire-15` connects `U1.3`, `C3.1`, `R1.1`, and `J2.1`.
+CircuitRead outputs structured circuit graphs (components, pin coordinates, and nets) following the [CircuitRead Markdown protocol](protocol/README.md), and exports interactive HTML, JSON, SVG, CSV BOM, and SPICE drafts (see [export formats](docs/EXPORTS.md)).
 
-## Minimal Inference
+## Quickstart
 
-Run from the repository root with Python 3.10 or later.
-
-**Try the demo without weights.** Explore saved predictions for color, grayscale, and inverted schematics.
-
-```sh
-python -m pip install -r demo/requirements.txt
-python demo/app.py
-```
-
-**Read your own schematic.** The repository includes checksums only. Place model files under `weights/` as shown in the [inference guide](inference/README.md).
+Requires Python 3.10+. Place model weights under `weights/` as described in the [inference guide](inference/README.md), then run:
 
 ```sh
 python -m pip install ".[inference]"
@@ -68,7 +79,7 @@ python huggingface/verify_weights.py weights --only CircuitRead-1.6-Mix --only v
 circuitread board.png --geom-routes all --batch 4 --svg --bom --spice --out results
 ```
 
-Open `results/board.html` to inspect connections. The command also writes Markdown, JSON, a connectivity netlist, SVG, a CSV bill of materials, and a SPICE draft (see [export formats](docs/EXPORTS.md)).
+Open `results/board.html` to inspect connections alongside the exported Markdown, JSON, netlist, SVG, BOM, and SPICE files.
 
 ## License
 
@@ -87,4 +98,4 @@ The code is licensed under [Apache 2.0](LICENSE). See the [model card](MODEL_CAR
 
 ## Contact
 
-For questions or bug reports, open a [GitHub issue](https://github.com/ZhangJ83/circuit-read/issues).
+For questions or bug reports, open a [GitHub issue](https://github.com/ZhangJ83/circuit-read/issues) or email [zhangjn83@mail2.sysu.edu.cn](mailto:zhangjn83@mail2.sysu.edu.cn).

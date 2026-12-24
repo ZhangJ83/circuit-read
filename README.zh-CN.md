@@ -6,10 +6,10 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![PyTorch 2.5.1+](https://img.shields.io/badge/PyTorch-2.5.1%2B-EE4C2C?logo=pytorch&logoColor=white)](inference/README.md)
 [![Model Card](https://img.shields.io/badge/Model-Card-7145b5)](MODEL_CARD.md)
-[![Local Gradio demo](https://img.shields.io/badge/Demo-Gradio-f97316?logo=gradio&logoColor=white)](#本地推理)
+[![Local Gradio demo](https://img.shields.io/badge/Demo-Gradio-f97316?logo=gradio&logoColor=white)](#快速开始)
 [![Code license Apache 2.0](https://img.shields.io/badge/License-Apache--2.0-238636)](LICENSE)
 
-[English](README.md) · [技术细节](#技术细节) · [Mini Bench](#mini-bench) · [本地推理](#本地推理) · [导出格式](docs/EXPORTS.md)
+[English](README.md) · [技术细节](#技术细节) · [Mini Bench](#mini-bench) · [输出格式](#输出格式) · [快速开始](#快速开始) · [导出格式](docs/EXPORTS.md)
 
 </div>
 
@@ -27,40 +27,51 @@
 
 ## 技术细节
 
+<p align="center">
+  <img src="figures/circuitread-architecture.png" width="100%" alt="CircuitRead Architecture">
+</p>
+
 **架构设计与预训练。** 我们在 **PaddleOCR-VL-1.8** 视觉主干上设计了**电路拓扑分支**，将引脚、导线、连接点与交叉点直接建模为图特征，通过门控跨模态融合接入读图解码器，并与 3,080 万参数 10 通道实例偏移 U-Net 及通用神经—符号求解器协同工作。预训练在 NVIDIA A10 上分三阶段使用 24 万条数据（累计约 20 A10 卡时）：3 万条学习局部几何与拓扑（单张 A10 约 1 小时）、5 万条对齐图文特征（单张 A10 约 3.9 小时）、16 万条进行全参数领域继续预训练（含 121,834 条真实工程派生与 38,166 条合成样本，双张 A10 约 7.4 小时）。
 
-**后训练。** 在预训练权重基础上，我们使用单张 NVIDIA H100 80GB 完成了两轮 BF16 全参数后训练（纯训练累计约 11.3 小时，其中最终多仓库轮次约 4.7 小时），数据覆盖 3,430 个开源仓库的 4,082 页真实原理图及合成回放。方法上结合了 30 万张多风格真实文字裁图（彩色、灰度、暗色、90°/270° 旋转、JPEG 压缩）的全参数 SFT、45%/55% 权重插值与任务回放，以及 3,080 万参数 10 通道实例偏移 U-Net 几何前端（导线、符号、文字、连接点、交叉、引脚端点及元件/引脚偏移向量）。
+**后训练。** 在预训练权重基础上，我们在 NVIDIA H100 80GB 上完成了多阶段 BF16 全参数后训练（累计约 16 H100 卡时），覆盖多仓库真实原理图与多风格增强（彩色、灰度、暗色、色相旋转、旋转裁图与 JPEG 压缩）。我们将 3,080 万参数 10 通道 U-Net 升级至 1536 px 高分辨率并强化导线交叉直通区分；对全部 9.14 亿读图参数引入紧凑的元件优先电路表示，结合面向电气连通性的可验证奖励强化学习（全参数在线 GRPO），并进一步扩展至 4.0 MP 稀疏高分辨率视觉编码以提升小字参数与密集引脚识别。
 
-**推理与重建。** 3,080 万参数的 U-Net 定位元件符号、导线、连接点、交叉与引脚端点；通用神经—符号求解器结合 9.14 亿参数读图模型的输出，自动归一化画布极性与色相，区分导线交叉与实际相连，并通过同名网络标签关联分离的线段，生成保留原图坐标的电路拓扑图。
+**推理与重建。** 3,080 万参数的 U-Net 在 1536 px 下定位元件符号、导线、连接点、交叉与引脚端点；9.14 亿参数读图模型以 4.0 MP 稀疏视觉编码处理整页原理图，配合匿名引脚物理簇对齐与坐标吸附，输出保留原图坐标的完整电路拓扑图。
 
 ## Mini Bench
 
-**CircuitRead-Bench 验证集结果**（20 页真实原理图，5,000 次配对 Bootstrap 重采样，seed=42）：
+**CircuitRead-Bench Mini 50 排行榜**（覆盖 8 大工程领域，共 50 页真实原理图，5,000 次 Bootstrap 重采样，seed=42）：
 
-| 模型 | 评测方式 | JSON 合法率 | 综合得分（95% 置信区间） |
-| :--- | :--- | ---: | ---: |
-| **CircuitRead** | Dedicated Pipeline | 100% | **86.29 [78.72, 91.53]** |
-| DeepSeek-V4.1-Flash | DeepSeek Harness | 100% | 60.42 [47.19, 72.68] |
-| Tencent Hunyuan Hy4 Flash | WorkBuddy | 100% | 36.69 [18.63, 50.85] |
+| 模型 | 推理设置 / 强度 | Harness 框架 | 结构有效 | 综合得分（95% CI） | 去几何 | 耗时 | 费用 |
+| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| **CircuitRead** | 4.0 MP 稀疏输入 | Dedicated Pipeline | 50/50 | **84.80 [81.56, 88.30]** | 84.84 | **2分30秒\*** | — |
+| Gemini Neon | — | Gemini App | 50/50 | 82.90 [79.93, 85.58] | **89.05** | 41分46秒 | — |
+| Qwen-4.0-Max | 极高 | Qoder CN | 50/50 | 77.90 [74.77, 80.80] | 86.17 | 1小时23分 | 约 ¥35.31 |
+| Gemini Helium | — | Gemini App | 50/50 | 77.03 [72.88, 80.66] | 84.89 | < 20分钟 | — |
+| DeepSeek-V4.1-Flash-1214 | Max | DeepSeek Harness | 48/50 | 70.35 [66.59, 73.85] | 78.11 | 51分30秒 | ¥5.27 |
+| GLM-5.4 | 最高 | ZCode Desktop | 35/50 | 49.17 [38.79, 59.30] | 54.21 | 2小时29分 | 约 ¥75.93 |
+| Tencent Hunyuan Hy4 Flash | High | WorkBuddy | 46/50 | 38.71 [34.03, 43.71] | 42.92 | 26分18秒 | 15.19 代币 |
 
-完整八项指标、跨风格泛化（暗黑模式 **86.28**、灰度 **82.07**、色相旋转零掉点）与更多评测结果见[详细排行榜](docs/LEADERBOARD.md)、[官方榜单](https://github.com/ZhangJ83/circuit-read-bench/blob/fcc26dbce95b4f626c77f0cfc233736a84827557/README.md#验证集排行榜)与[基准测试](docs/BENCHMARKS.md)。
+**八项细分指标**（Micro-F1 %，粗体标出列内最高）：
+
+| 模型 | Refs | Values | Pins | Networks | Pairs | Names | CoordEp | CoordPairs |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **CircuitRead** | 98.81 | 94.62 | 97.07 | 68.40 | 71.35 | **83.23** | **94.94** | **74.10** |
+| Gemini Neon | **100.00** | **99.29** | 99.53 | **83.66** | **84.05** | 59.74 | 38.89 | 16.20 |
+| Qwen-4.0-Max | 99.88 | 96.56 | 99.64 | 78.04 | 78.91 | 56.73 | 6.35 | 0.72 |
+| Gemini Helium | **100.00** | 97.87 | **99.80** | 72.40 | 76.23 | 57.43 | 9.41 | 3.14 |
+| DeepSeek-V4.1-Flash-1214 | 97.64 | 89.40 | 95.26 | 64.63 | 65.16 | 52.38 | 0.97 | 0.03 |
+| GLM-5.4 | 70.26 | 64.87 | 68.57 | 41.24 | 41.66 | 37.29 | 6.84 | 0.72 |
+| Tencent Hunyuan Hy4 Flash | 78.77 | 47.59 | 74.22 | 15.27 | 20.87 | 22.18 | 1.53 | 0.06 |
+
+\* CircuitRead 耗时 2 分 30 秒（输出 58,769 Token，均 1,175 Token/页）；通用模型耗时与费用均取自对应 Harness 或账单记录。完整 Token 分项与更多评测见[官方排行榜](https://github.com/ZhangJ83/circuit-read-bench#circuitread-bench-mini-50-排行榜)、[详细排行榜](docs/LEADERBOARD.md)与[基准测试](docs/BENCHMARKS.md)。
 
 ## 输出格式
 
-[CircuitRead Markdown 协议](protocol/README.md)记录元件、引脚坐标、电气网络和待复核项。配套的 Python 解析器可将报告转换为电路图结构。在 [FiveVolt 示例](demo/examples/color.webp)中，模型将 `U1.3`、`C3.1`、`R1.1` 和 `J2.1` 归入同一网络 `#wire-15`。
+CircuitRead 按 [CircuitRead Markdown 协议](protocol/README.md)输出包含元件、引脚坐标与电气网络的结构化电路图，支持导出交互式 HTML、JSON、SVG、CSV 物料清单与 SPICE 网表草稿（详见[导出格式说明](docs/EXPORTS.md)）。
 
-## 本地推理
+## 快速开始
 
-使用 Python 3.10 或更高版本，在仓库根目录运行以下命令。
-
-**无需权重即可查看示例。** 演示页面提供彩色、灰度和反色原理图的预存识别结果。
-
-```sh
-python -m pip install -r demo/requirements.txt
-python demo/app.py
-```
-
-**识别自己的原理图。** 仓库仅包含权重校验信息，请按[推理指南](inference/README.md)将模型文件放入 `weights/` 后运行。
+需要 Python 3.10 及以上版本。按[推理指南](inference/README.md)将权重放入 `weights/` 后运行：
 
 ```sh
 python -m pip install ".[inference]"
@@ -68,7 +79,7 @@ python huggingface/verify_weights.py weights --only CircuitRead-1.6-Mix --only v
 circuitread board.png --geom-routes all --batch 4 --svg --bom --spice --out results
 ```
 
-打开 `results/board.html` 即可查看连接，同时导出 Markdown、JSON、连接网表、SVG、CSV 物料清单与 SPICE 网表草稿，详见[导出格式说明](docs/EXPORTS.md)。
+打开 `results/board.html` 即可查看连接，同时生成 Markdown、JSON、连接网表、SVG、BOM 与 SPICE 草稿文件。
 
 ## 许可协议
 
@@ -87,4 +98,4 @@ circuitread board.png --geom-routes all --batch 4 --svg --bom --spice --out resu
 
 ## 联系方式
 
-如有疑问或发现问题，请通过 [GitHub Issues](https://github.com/ZhangJ83/circuit-read/issues) 反馈。
+如有疑问或发现问题，请通过 [GitHub Issues](https://github.com/ZhangJ83/circuit-read/issues) 反馈，或发送邮件至 [zhangjn83@mail2.sysu.edu.cn](mailto:zhangjn83@mail2.sysu.edu.cn)。
